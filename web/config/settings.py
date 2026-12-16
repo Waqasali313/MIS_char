@@ -76,12 +76,19 @@ TIME_ZONE = 'Asia/Karachi'
 USE_I18N = False
 USE_TZ = False
 
+IS_VERCEL = os.environ.get('VERCEL', '').lower() in ('1', 'true', 'yes')
+
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'core' / 'static']
+WHITENOISE_USE_FINDERS = os.environ.get('WHITENOISE_USE_FINDERS', 'True' if IS_VERCEL else 'False').lower() in ('1', 'true', 'yes')
 STORAGES = {
     'staticfiles': {
-        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        'BACKEND': (
+            'whitenoise.storage.CompressedStaticFilesStorage'
+            if IS_VERCEL else
+            'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
     },
 }
 
