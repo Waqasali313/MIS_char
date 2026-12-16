@@ -170,28 +170,32 @@ class StaffService:
     def ensure_seeded():
         with transaction.atomic():
             Setting.objects.get_or_create(key='__audit_lock__', defaults={'value': '1'})
-            if Unit.objects.count() == 0:
-                for i, (n, s, p) in enumerate(DESIGNATIONS):
-                    Designation.objects.create(
-                        name=n, short=s, is_posting=p, sort_order=i, name_ur=DESIGNATION_UR.get(n, '')
-                    )
-                ps_map = {}
-                for n, sd, la, lo in POLICE_STATIONS:
-                    ps_map[n] = Unit.objects.create(
-                        name=n, kind='Police station', subdivision=sd, lat=la, lon=lo, source=SOURCE
-                    )
-                for parent_name, n, la, lo in POSTS:
-                    par = ps_map[parent_name]
-                    Unit.objects.create(
+            if not Unit.objects.exists():
+                if not Designation.objects.exists():
+                    Designation.objects.bulk_create([
+                        Designation(
+                            name=n, short=s, is_posting=p, sort_order=i, name_ur=DESIGNATION_UR.get(n, '')
+                        )
+                        for i, (n, s, p) in enumerate(DESIGNATIONS)
+                    ])
+                Unit.objects.bulk_create([
+                    Unit(name=n, kind='Police station', subdivision=sd, lat=la, lon=lo, source=SOURCE)
+                    for n, sd, la, lo in POLICE_STATIONS
+                ])
+                ps_map = {u.name: u for u in Unit.objects.filter(kind='Police station')}
+                Unit.objects.bulk_create([
+                    Unit(
                         name=n,
                         kind='Check post' if n.startswith('CP') else 'Police post',
-                        parent=par,
-                        subdivision=par.subdivision,
+                        parent=ps_map[parent_name],
+                        subdivision=ps_map[parent_name].subdivision,
                         lat=la,
                         lon=lo,
                         source=SOURCE,
                     )
-            else:
+                    for parent_name, n, la, lo in POSTS
+                ])
+            elif Designation.objects.filter(name_ur='').exists():
                 for n, ur in DESIGNATION_UR.items():
                     Designation.objects.filter(name=n, name_ur='').update(name_ur=ur)
 
@@ -212,13 +216,17 @@ class StaffService:
                         name=n, kind='Headquarters', subdivision='', lat=la, lon=lo, source=src, name_ur=ur
                     )
 
-            if ItemType.objects.count() == 0:
-                for i, (cat, name, short, name_ur) in enumerate(DEFAULT_ITEMS):
-                    ItemType.objects.create(category=cat, name=name, short=short, name_ur=name_ur, sort_order=i)
+            if not ItemType.objects.exists():
+                ItemType.objects.bulk_create([
+                    ItemType(category=cat, name=name, short=short, name_ur=name_ur, sort_order=i)
+                    for i, (cat, name, short, name_ur) in enumerate(DEFAULT_ITEMS)
+                ])
 
-            if DutyType.objects.count() == 0:
-                for i, (name, name_ur, on_sheet) in enumerate(DEFAULT_DUTY_TYPES):
-                    DutyType.objects.create(name=name, name_ur=name_ur, sort_order=i, on_sheet=on_sheet)
+            if not DutyType.objects.exists():
+                DutyType.objects.bulk_create([
+                    DutyType(name=name, name_ur=name_ur, sort_order=i, on_sheet=on_sheet)
+                    for i, (name, name_ur, on_sheet) in enumerate(DEFAULT_DUTY_TYPES)
+                ])
 
     # ------------------------------------------------------------------ permissions
     @property

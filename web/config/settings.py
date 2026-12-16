@@ -53,12 +53,17 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+IS_VERCEL = os.environ.get('VERCEL', '').lower() in ('1', 'true', 'yes')
+
+DATABASE_URL = (
+    os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URL') or ''
+).strip().strip('"').strip("'")
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL,
-            conn_max_age=600,
+            conn_max_age=0 if IS_VERCEL else 600,
+            conn_health_checks=True,
             ssl_require=os.environ.get('DB_SSL_REQUIRE', 'True').lower() in ('1', 'true', 'yes')
             if DATABASE_URL.startswith('postgres') else False,
         )
@@ -75,8 +80,6 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Karachi'
 USE_I18N = False
 USE_TZ = False
-
-IS_VERCEL = os.environ.get('VERCEL', '').lower() in ('1', 'true', 'yes')
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
