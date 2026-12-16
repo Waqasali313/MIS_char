@@ -1,0 +1,163 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}Station Details – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="split-layout">
+  {% include 'core/partials/unit_tree.html' with show_include_posts=False %}
+
+  <div>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">{{ scope_title }}</h1>
+        <div class="page-sub">{{ scope_sub }}</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        {% if sel_unit and sel_unit.lat is not None %}
+        <a href="/map/?unit={{ sel_unit.id }}" class="btn">🗺 Show on Map</a>
+        <a href="https://www.google.com/maps?q={{ sel_unit.lat }},{{ sel_unit.lon }}" target="_blank" rel="noopener" class="btn">🌐 Google Maps</a>
+        {% endif %}
+        {% if perms.edit_units %}
+        <button type="button" class="btn btn-primary" onclick="openModal('addUnitModal')">+ Add police station / post / office</button>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if sel_unit %}
+    <div class="card">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Name *</label>
+            <input type="text" name="name" value="{{ sel_unit.name }}" {% if not perms.edit_units %}readonly{% endif %} required>
+          </div>
+          <div class="form-group">
+            <label>Name in Urdu (for Urdu reports)</label>
+            <input type="text" name="name_ur" value="{{ sel_unit.name_ur }}" dir="rtl" {% if not perms.edit_units %}readonly{% endif %}>
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select name="kind" {% if not perms.edit_units %}disabled{% endif %}>
+              {% for k in unit_kinds %}
+              <option value="{{ k }}" {% if sel_unit.kind == k %}selected{% endif %}>{{ k }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Parent police station</label>
+            <select name="parent_id" {% if not perms.edit_units %}disabled{% endif %}>
+              <option value="">(none)</option>
+              {% for p in ps_list %}
+              <option value="{{ p.id }}" {% if sel_unit.parent_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Sub-division</label>
+            <input type="text" name="subdivision" value="{{ sel_unit.subdivision }}" {% if not perms.edit_units %}readonly{% endif %}>
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="text" name="phone" value="{{ sel_unit.phone }}" {% if not perms.edit_units %}readonly{% endif %}>
+          </div>
+          <div class="form-group">
+            <label>Latitude</label>
+            <input type="text" name="lat" value="{{ sel_unit.lat|default_if_none:'' }}" {% if not perms.edit_units %}readonly{% endif %}>
+          </div>
+          <div class="form-group">
+            <label>Longitude</label>
+            <input type="text" name="lon" value="{{ sel_unit.lon|default_if_none:'' }}" {% if not perms.edit_units %}readonly{% endif %}>
+          </div>
+          <div class="form-group">
+            <label>Coordinate source</label>
+            <input type="text" value="{{ sel_unit.source }}" readonly>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:12px;">
+          <label>Notes</label>
+          <textarea name="notes" rows="2" {% if not perms.edit_units %}readonly{% endif %}>{{ sel_unit.notes }}</textarea>
+        </div>
+
+        {% if perms.edit_units %}
+        <div style="display:flex; justify-content:space-between; margin-top:14px; flex-wrap:wrap; gap:8px;">
+          <button type="submit" class="btn btn-primary">Save changes</button>
+          <button type="submit" name="action" value="delete" class="btn btn-danger"
+                  onclick="return confirm('Delete {{ sel_unit.name|escapejs }} from the register? Its sanctioned strength is deleted too.')">Delete this unit</button>
+        </div>
+        {% endif %}
+      </form>
+    </div>
+    {% else %}
+    <div class="card">
+      <p class="text-muted">Select a police station, post or office on the left to view and edit its details.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if perms.edit_units %}
+<div class="modal-backdrop" id="addUnitModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Add Police Station / Post / Office</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('addUnitModal')">✕</button>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Name *</label>
+          <input type="text" name="name" required placeholder="e.g. Police Lines Charsadda">
+        </div>
+        <div class="form-group">
+          <label>Name in Urdu (optional)</label>
+          <input type="text" name="name_ur" dir="rtl">
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select name="kind">
+            {% for k in unit_kinds %}
+            <option value="{{ k }}" {% if k == 'Office' %}selected{% endif %}>{{ k }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Parent police station</label>
+          <select name="parent_id">
+            <option value="">(none)</option>
+            {% for p in ps_list %}
+            <option value="{{ p.id }}">{{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sub-division</label>
+          <input type="text" name="subdivision" list="sdList">
+          <datalist id="sdList">
+            {% for sd in subdivisions %}<option value="{{ sd }}">{% endfor %}
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" name="phone">
+        </div>
+        <div class="form-group">
+          <label>Latitude (decimal)</label>
+          <input type="text" name="lat" placeholder="e.g. 34.16130">
+        </div>
+        <div class="form-group">
+          <label>Longitude (decimal)</label>
+          <input type="text" name="lon" placeholder="e.g. 71.79453">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn" onclick="closeModal('addUnitModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add unit</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

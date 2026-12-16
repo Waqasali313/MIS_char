@@ -1,0 +1,43 @@
+{% extends 'core/base.html' %}
+{% block title %}My Recovery Key{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Administrator Recovery Key</h1>
+    <div class="page-sub">Issue a new one-time recovery key for your administrator account ({{ app_user.username }}).</div>
+  </div>
+  <a href="/" class="btn">← Back to Dashboard</a>
+</div>
+
+<div class="card" style="max-width:580px;">
+  {% if new_key %}
+    <div class="alert alert-success">New recovery key issued. Your previous key no longer works.</div>
+    <div style="background:#fffbe6; border:1px solid #d4b94e; border-radius:6px; padding:14px; text-align:center; font-family:monospace; font-size:21px; font-weight:700; letter-spacing:1.5px; margin:12px 0;">{{ new_key }}</div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn" onclick="navigator.clipboard.writeText('{{ new_key }}'); this.textContent='Copied ✓';">Copy</button>
+      <form method="post" style="display:inline;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="download">
+        <button type="submit" class="btn btn-primary">Download .txt</button>
+      </form>
+    </div>
+  {% else %}
+    <p>
+      {% if has_key %}
+        You already have an active recovery key. Making a new one immediately invalidates the old key.
+      {% else %}
+        You do not have a recovery key yet. Create one now so you can recover your account if you forget your password.
+      {% endif %}
+    </p>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Confirm your current password</label>
+        <input type="password" name="password" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Generate new recovery key</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

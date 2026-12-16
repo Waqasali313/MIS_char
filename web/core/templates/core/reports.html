@@ -1,0 +1,123 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}Reports &amp; Exports – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Printable Reports (PDF) &amp; Data Exports</h1>
+    <div class="page-sub">All reports carry the DPO heading, date, and "Page x of y". Urdu reports run right-to-left in Noto Naskh Arabic. Every generated report is recorded in the change log.</div>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap:16px;">
+  <div class="card">
+    <div class="card-header"><strong>PDF &amp; Distance Reports</strong></div>
+    <form action="/reports/generate/" method="get" target="_blank" id="reportForm">
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Select report</label>
+        <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+          <label><input type="radio" name="kind" value="station" {% if default_kind == 'station' %}checked{% endif %} onchange="updateRepOpts()"> 1. Sanctioned strength return – one police station / post</label>
+          <label><input type="radio" name="kind" value="district" {% if default_kind == 'district' %}checked{% endif %} onchange="updateRepOpts()"> 2. District vacancy statement – all police stations × ranks</label>
+          <label><input type="radio" name="kind" value="roll" {% if default_kind == 'roll' %}checked{% endif %} onchange="updateRepOpts()"> 3. Nominal roll of staff</label>
+          <label><input type="radio" name="kind" value="resources" {% if default_kind == 'resources' %}checked{% endif %} onchange="updateRepOpts()"> 4. Resources statement – vehicles, weapons &amp; equipment</label>
+          <label><input type="radio" name="kind" value="roster" {% if default_kind == 'roster' %}checked{% endif %} onchange="updateRepOpts()"> 5. Daily duty roster – one police station</label>
+          <label><input type="radio" name="kind" value="naka" {% if default_kind == 'naka' %}checked{% endif %} onchange="updateRepOpts()"> 6. Nakabandi / patrol duty sheet – one police station</label>
+          <label><input type="radio" name="kind" value="distance" {% if default_kind == 'distance' %}checked{% endif %} onchange="updateRepOpts()"> 7. Distance and travel-time chart between police stations</label>
+        </div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+
+      <div id="opt_unit" class="form-group" style="margin-bottom:10px;">
+        <label>Station / post / office</label>
+        <select name="unit_id">
+          {% for u in units %}
+          <option value="{{ u.id }}" {% if default_unit == u.id|stringformat:'s' %}selected{% endif %}>{{ u.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div id="opt_scope" class="form-group" style="margin-bottom:10px;">
+        <label>For (District / Sub-division / Unit)</label>
+        <select name="scope">
+          {% for sc in scopes %}
+          <option value="{{ sc.value }}" {% if default_unit == sc.value %}selected{% endif %}>{{ sc.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div id="opt_date" class="form-group" style="margin-bottom:10px;">
+        <label>Date (YYYY-MM-DD)</label>
+        <input type="date" name="date" value="{{ default_date }}">
+      </div>
+
+      <div id="opt_posts" style="margin-bottom:8px;">
+        <label><input type="checkbox" name="posts" value="1" checked> Include its police posts / check posts</label>
+      </div>
+      <div id="opt_out" style="margin-bottom:8px;">
+        <label><input type="checkbox" name="out" value="1"> Include transferred out / retired</label>
+      </div>
+      <div id="opt_personal" style="margin-bottom:10px;">
+        <label>
+          <input type="checkbox" name="personal" value="1" {% if not perms.export_data %}disabled{% endif %}>
+          Include CNIC and phone numbers (marked <strong>CONFIDENTIAL</strong>)
+          {% if not perms.export_data %}<span class="text-muted">(disabled for Viewers)</span>{% endif %}
+        </label>
+      </div>
+      <div id="opt_dist_fmt" style="margin-bottom:10px;">
+        <label style="display:block; margin-bottom:4px;"><input type="radio" name="dist_fmt" value="pdf" checked> PDF – the 13 police stations</label>
+        <label style="display:block;"><input type="radio" name="dist_fmt" value="xlsx"> Excel – every station, post and office</label>
+      </div>
+
+      <div class="form-group" style="margin:12px 0;">
+        <label>Report Language</label>
+        <div style="display:flex; gap:14px;">
+          <label><input type="radio" name="lang" value="en" {% if not is_rtl %}checked{% endif %}> English</label>
+          <label><input type="radio" name="lang" value="ur" {% if is_rtl %}checked{% endif %}> اردو (Urdu RTL)</label>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary" onclick="document.getElementById('dlFlag').value='0'">👁 Open / Print in Browser</button>
+        <button type="submit" class="btn" onclick="document.getElementById('dlFlag').value='1'">⬇ Download File</button>
+      </div>
+      <input type="hidden" name="download" id="dlFlag" value="0">
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><strong>Excel &amp; CSV Spreadsheets / Templates</strong></div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      {% if perms.export_data %}
+      <a href="/staff/export/excel/" class="btn btn-primary">📊 8. Staff &amp; Strength Excel Workbook (4 sheets)</a>
+      <a href="/staff/export/csv/" class="btn">📄 9. Export Full Staff List (CSV)</a>
+      {% else %}
+      <div class="alert alert-info">Personal data exports (Excel/CSV) are restricted to Administrator and Data Entry roles.</div>
+      {% endif %}
+      {% if perms.edit_sanctioned %}
+      <a href="/sanctioned/template/" class="btn">📥 10. Sanctioned Strength Excel Template</a>
+      <a href="/sanctioned/import/" class="btn">📤 Import Sanctioned Strength from Excel…</a>
+      {% endif %}
+      {% if perms.import_staff %}
+      <a href="/staff/import/template/" class="btn">📥 11. Staff CSV Import Template</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateRepOpts() {
+  const k = document.querySelector('input[name="kind"]:checked').value;
+  document.getElementById('opt_unit').style.display = ['station', 'roster', 'naka'].includes(k) ? 'flex' : 'none';
+  document.getElementById('opt_scope').style.display = ['roll', 'resources'].includes(k) ? 'flex' : 'none';
+  document.getElementById('opt_date').style.display = ['roster', 'naka'].includes(k) ? 'flex' : 'none';
+  document.getElementById('opt_posts').style.display = ['station', 'roster', 'naka'].includes(k) ? 'block' : 'none';
+  document.getElementById('opt_out').style.display = k === 'roll' ? 'block' : 'none';
+  document.getElementById('opt_personal').style.display = ['station', 'roll'].includes(k) ? 'block' : 'none';
+  document.getElementById('opt_dist_fmt').style.display = k === 'distance' ? 'block' : 'none';
+}
+updateRepOpts();
+</script>
+{% endblock %}

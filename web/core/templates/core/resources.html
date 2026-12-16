@@ -1,0 +1,214 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}Resources – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="split-layout">
+  {% include 'core/partials/unit_tree.html' with extra_qs="cat="|add:cat %}
+
+  <div>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">{{ scope_title }}</h1>
+        <div class="page-sub">{{ scope_sub }}</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        {% if perms.edit_resources and sel_unit %}
+        <button type="button" class="btn btn-primary" onclick="openModal('editResModal')">{{ L|get_item:"Edit numbers…" }}</button>
+        {% endif %}
+        {% if perms.reports %}
+        <a href="/reports/?kind=resources{% if sel_unit %}&unit={{ sel_unit.id }}{% endif %}" class="btn">🖨 Print statement (PDF)…</a>
+        {% endif %}
+        {% if perms.edit_resources %}
+        <button type="button" class="btn" onclick="openModal('itemTypesModal')">Item list…</button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <form method="get" style="display:flex; align-items:center; gap:8px;">
+          <input type="hidden" name="scope" value="{{ scope }}">
+          <input type="hidden" name="include_posts" value="{% if include_posts %}1{% else %}0{% endif %}">
+          <label><strong>Show category:</strong></label>
+          <select name="cat" onchange="this.form.submit()">
+            <option value="">All categories</option>
+            {% for c in categories %}
+            <option value="{{ c }}" {% if cat == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="resourcesTable">
+          <thead>
+            <tr>
+              <th>{{ L.Category }}</th>
+              <th>{{ L.Item }}</th>
+              <th class="num">{{ L.Sanctioned }}</th>
+              <th class="num">{{ L.Held }}</th>
+              <th class="num">{{ L.Serviceable }}</th>
+              <th class="num">{{ L.Unserviceable }}</th>
+              <th class="num">{{ L.Shortage }}</th>
+              <th class="num">{{ L.Surplus }}</th>
+              <th>{{ L.Remarks }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+            <tr class="{% if r.shortage or r.unserviceable %}row-vac{% endif %}">
+              <td>{{ r.category }}</td>
+              <td><strong>{{ r.item }}</strong></td>
+              <td class="num">{{ r.sanctioned|default:"–" }}</td>
+              <td class="num">{{ r.held|default:"–" }}</td>
+              <td class="num">{{ r.serviceable|default:"–" }}</td>
+              <td class="num">{{ r.unserviceable|default:"–" }}</td>
+              <td class="num">{{ r.shortage|default:"–" }}</td>
+              <td class="num">{{ r.surplus|default:"–" }}</td>
+              <td>{{ r.remarks }}</td>
+            </tr>
+            {% endfor %}
+            <tr class="total-row">
+              <td></td>
+              <td>{{ L.TOTAL }}</td>
+              <td class="num">{{ totals.sanctioned }}</td>
+              <td class="num">{{ totals.held }}</td>
+              <td class="num">{{ totals.serviceable }}</td>
+              <td class="num">{{ totals.unserviceable }}</td>
+              <td class="num">{{ totals.shortage }}</td>
+              <td class="num">{{ totals.surplus }}</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-muted" style="font-size:12.5px; margin-top:10px;">
+        {% if not sel_unit %}
+          Totals combine several units – select one police station, post or office on the left to edit its numbers.
+        {% elif has_children %}
+          Showing this police station plus its posts; editing changes the police station itself only.
+        {% else %}
+          Serviceable = held − unserviceable.
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if perms.edit_resources and sel_unit %}
+<div class="modal-backdrop" id="editResModal">
+  <div class="modal-box" style="max-width:860px;">
+    <div class="modal-head">
+      <h3>Vehicles / weapons / equipment – {{ sel_unit.name }}</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('editResModal')">✕</button>
+    </div>
+    <p class="text-muted" style="font-size:12.5px; margin-top:0;">Unserviceable = held but out of order. Leave 0 where the station has none.</p>
+    <form method="post" action="/resources/save/">
+      {% csrf_token %}
+      <input type="hidden" name="unit_id" value="{{ sel_unit.id }}">
+      <input type="hidden" name="scope" value="{{ scope }}">
+      <input type="hidden" name="include_posts" value="{% if include_posts %}1{% else %}0{% endif %}">
+      <input type="hidden" name="cat" value="{{ cat }}">
+      <div class="table-wrap" style="max-height:58vh; overflow-y:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="num">Sanctioned</th>
+              <th class="num">Held</th>
+              <th class="num">Unserviceable</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in edit_items %}
+            <tr>
+              <td>{{ it.name }} <span class="text-muted">({{ it.category }})</span></td>
+              <td class="num"><input type="number" name="sanctioned_{{ it.id }}" value="{{ it.sanctioned }}" min="0" max="9999" style="width:78px;text-align:center;"></td>
+              <td class="num"><input type="number" name="held_{{ it.id }}" value="{{ it.held }}" min="0" max="9999" style="width:78px;text-align:center;"></td>
+              <td class="num"><input type="number" name="unserviceable_{{ it.id }}" value="{{ it.unserviceable }}" min="0" max="9999" style="width:78px;text-align:center;"></td>
+              <td><input type="text" name="remarks_{{ it.id }}" value="{{ it.remarks }}" style="width:100%;"></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn" onclick="closeModal('editResModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if perms.edit_resources %}
+<div class="modal-backdrop" id="itemTypesModal">
+  <div class="modal-box" style="max-width:780px;">
+    <div class="modal-head">
+      <h3>Vehicles / Weapons / Equipment Items</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('itemTypesModal')">✕</button>
+    </div>
+    <form method="post" action="/resources/items/" class="form-grid" style="margin-bottom:14px; align-items:end;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="form-group">
+        <label>Category</label>
+        <select name="category">
+          {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Item name *</label>
+        <input type="text" name="name" required>
+      </div>
+      <div class="form-group">
+        <label>Short form</label>
+        <input type="text" name="short">
+      </div>
+      <div class="form-group">
+        <label>Urdu name (optional)</label>
+        <input type="text" name="name_ur" dir="rtl">
+      </div>
+      <button type="submit" class="btn btn-primary">+ Add item</button>
+    </form>
+    <div class="table-wrap" style="max-height:46vh; overflow-y:auto;">
+      <table class="data-table">
+        <thead>
+          <tr><th>Category</th><th>Item</th><th>Short</th><th>Urdu name</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for it in all_item_types %}
+          <tr>
+            <td>{{ it.category }}</td>
+            <td>{{ it.name }}</td>
+            <td>{{ it.short }}</td>
+            <td>
+              <form method="post" action="/resources/items/" style="display:flex; gap:4px;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="urdu">
+                <input type="hidden" name="id" value="{{ it.id }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="text" name="name_ur" value="{{ it.name_ur }}" dir="rtl" style="width:150px;">
+                <button type="submit" class="btn btn-sm">Save</button>
+              </form>
+            </td>
+            <td>
+              <form method="post" action="/resources/items/" onsubmit="return confirm('Delete this item from the list?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="id" value="{{ it.id }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

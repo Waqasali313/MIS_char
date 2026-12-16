@@ -1,0 +1,22 @@
+{% extends 'core/auth_base.html' %}
+{% block title %}Log in – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<h2 style="margin-top:0; color:#13255c;">Log in</h2>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="form-group" style="margin-bottom:10px;">
+    <label>User name</label>
+    <input type="text" name="username" value="{{ username }}" required autofocus>
+  </div>
+  <div class="form-group" style="margin-bottom:14px;">
+    <label>Password</label>
+    <input type="password" name="password" required>
+  </div>
+  <button type="submit" class="btn btn-primary" style="width:100%;">Log in</button>
+</form>
+<div style="margin-top:14px; font-size:13px; text-align:center;">
+  <a href="/forgot-password/{% if username %}?username={{ username|urlencode }}{% endif %}">Forgot password? (administrator)</a>
+</div>
+{% endblock %}

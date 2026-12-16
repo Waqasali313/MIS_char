@@ -1,0 +1,66 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}District Overview – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ L|get_item:"District overview" }}</h1>
+    <div class="page-sub">Posted / sanctioned by police station (its PP/CP included). Red = vacancies.</div>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    {% if perms.reports %}
+    <a href="/reports/?kind=district" class="btn">🖨 Print vacancy statement (PDF)…</a>
+    {% endif %}
+    {% if perms.export_data %}
+    <a href="/staff/export/excel/" class="btn btn-primary">📊 {{ L|get_item:"Export everything to Excel…" }}</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table" id="overviewTable">
+      <thead>
+        <tr>
+          <th>{{ L|get_item:"Police station" }}</th>
+          <th>{{ L|get_item:"Sub-division" }}</th>
+          {% for d in designations %}
+          <th class="num" title="{{ d.name }}">{{ d.short }}</th>
+          {% endfor %}
+          <th class="num">Sanct.</th>
+          <th class="num">{{ L.Posted }}</th>
+          <th class="num">{{ L.Vacant }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><a href="/sanctioned/?scope={{ r.unit_id }}"><strong>{{ r.unit }}</strong></a></td>
+          <td>{{ r.subdivision|default:"–" }}</td>
+          {% for c in r.cells %}
+          <td class="num {% if c.vacant %}text-danger{% endif %}">{{ c.text }}</td>
+          {% endfor %}
+          <td class="num">{{ r.sanctioned }}</td>
+          <td class="num">{{ r.posted }}</td>
+          <td class="num {% if r.vacant %}text-danger{% endif %}"><strong>{{ r.vacant|default:"–" }}</strong></td>
+        </tr>
+        {% endfor %}
+        <tr class="total-row">
+          <td>DISTRICT TOTAL</td>
+          <td></td>
+          {% for cell in totals.cells %}
+          <td class="num">{{ cell }}</td>
+          {% endfor %}
+          <td class="num">{{ totals.sanctioned }}</td>
+          <td class="num">{{ totals.posted }}</td>
+          <td class="num text-danger">{{ totals.vacant }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pager" id="overviewTable-pager"></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>enhanceTable('overviewTable', 100);</script>
+{% endblock %}

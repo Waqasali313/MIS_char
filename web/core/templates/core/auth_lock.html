@@ -1,0 +1,22 @@
+{% extends 'core/auth_base.html' %}
+{% block title %}Session Locked – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<h2 style="margin-top:0; color:#13255c;">🔒 Session Locked</h2>
+<p style="color:#5d6676; font-size:13.5px;">
+  Locked after inactivity or by user. Enter the password for <strong>{{ username }}</strong>{% if full_name %} ({{ full_name }}){% endif %} to resume, or switch user.
+</p>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="form-group" style="margin-bottom:14px;">
+    <label>Password for {{ username }}</label>
+    <input type="password" name="password" required autofocus>
+  </div>
+  <button type="submit" class="btn btn-primary" style="width:100%;">Unlock session</button>
+</form>
+<div style="margin-top:12px; display:flex; justify-content:space-between; font-size:13px;">
+  <a href="/logout/">Switch user / Log out</a>
+  <a href="/forgot-password/?username={{ username|urlencode }}">Forgot password?</a>
+</div>
+{% endblock %}

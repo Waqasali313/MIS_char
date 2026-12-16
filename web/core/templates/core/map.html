@@ -1,0 +1,206 @@
+{% extends 'core/base.html' %}
+{% load static core_tags %}
+{% block title %}District GIS Map – Charsadda Police Staff Manager{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+  .map-toolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 12px; background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 8px; box-shadow: var(--shadow);
+  }
+  .map-grid {
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 12px;
+    align-items: stretch;
+  }
+  #charsaddaMap {
+    height: calc(100vh - 235px);
+    min-height: 520px;
+    border-radius: var(--radius);
+    border: 1px solid #b9c1c9;
+    background: #e9eef0;
+    position: relative;
+  }
+  .map-side {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 235px);
+    min-height: 520px;
+    overflow-y: auto;
+  }
+  .base-switch {
+    position: absolute; top: 10px; right: 10px; z-index: 600;
+    display: flex; background: rgba(255,255,255,0.95); border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2); overflow: hidden; border: 1px solid #b9c1c9;
+  }
+  .base-switch button {
+    border: none; background: transparent; padding: 6px 11px; cursor: pointer;
+    font-size: 12.5px; font-weight: 600; color: var(--text);
+  }
+  .base-switch button.active { background: var(--navy-800); color: #fff; }
+  .map-legend {
+    background: rgba(255,255,255,0.94); padding: 8px 10px; border-radius: 6px;
+    border: 1px solid #b9c1c9; font-size: 12px; line-height: 1.5;
+  }
+  .ctx-menu {
+    position: fixed; z-index: 2000; background: #fff; border: 1px solid #b9c1c9;
+    border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.2); min-width: 210px;
+    display: none; padding: 4px 0;
+  }
+  .ctx-menu button {
+    display: block; width: 100%; text-align: start; background: none; border: none;
+    padding: 7px 14px; font-size: 13px; cursor: pointer; color: var(--text);
+  }
+  .ctx-menu button:hover:not(:disabled) { background: var(--navy-100); }
+  .ctx-menu button:disabled { color: #9aa3b5; cursor: default; }
+  .ctx-sep { height: 1px; background: #e3e6ea; margin: 4px 0; }
+  .rank-mini { font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; }
+  .nearest-item {
+    display: block; width: 100%; text-align: start; padding: 6px 8px;
+    border: 1px solid var(--border); border-radius: 5px; background: #f9fbff;
+    margin-bottom: 6px; cursor: pointer;
+  }
+  .nearest-item:hover { background: var(--navy-100); border-color: var(--navy-800); }
+  .map-label-tooltip {
+    background: rgba(255,255,255,0.85); border: none; box-shadow: none;
+    font-weight: 700; color: #1f3a93; padding: 1px 4px; font-size: 11px;
+  }
+  @media (max-width: 1080px) {
+    .map-grid { grid-template-columns: 1fr; }
+    .map-side { max-height: none; min-height: auto; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="map-toolbar">
+  <button type="button" class="btn btn-sm" onclick="gisMap && gisMap.zoomIn()">＋</button>
+  <button type="button" class="btn btn-sm" onclick="gisMap && gisMap.zoomOut()">－</button>
+  <button type="button" class="btn btn-sm" onclick="fitDistrict()">{{ L|get_item:"Fit district" }}</button>
+
+  <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
+    <input type="checkbox" id="chkPosts" checked onchange="renderMarkers(); renderRoads();"> {{ L|get_item:"Police posts / check posts" }}
+  </label>
+  <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
+    <input type="checkbox" id="chkPostNames" onchange="renderMarkers()"> {{ L|get_item:"Post names" }}
+  </label>
+  <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
+    <input type="checkbox" id="chkByStatus" checked onchange="renderMarkers()"> {{ L|get_item:"Colour by staffing" }}
+  </label>
+  <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
+    <input type="checkbox" id="chkRoads" checked onchange="toggleRoadsLayer()"> {{ L.Roads }}
+  </label>
+  <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;">
+    <input type="checkbox" id="chkAreas" onchange="toggleAreasLayer()"> {{ L|get_item:"Station boundaries" }}
+  </label>
+
+  {% if perms.edit_areas %}
+  <button type="button" class="btn btn-sm" onclick="openModal('boundaryModal')">📁 {{ L|get_item:"Import boundaries…" }}</button>
+  {% endif %}
+
+  <span id="coordReadout" class="text-muted" style="margin-inline-start:auto; font-size:12.5px; font-family:monospace;"></span>
+</div>
+
+<div class="map-toolbar">
+  <strong>🚓 {{ L|get_item:"Drive from" }}</strong>
+  <select id="routeFrom" style="min-width:190px;"></select>
+  <button type="button" class="btn btn-sm" onclick="swapRoute()" title="Swap">⇄</button>
+  <span>{{ L.to }}</span>
+  <select id="routeTo" style="min-width:190px;"></select>
+
+  <select id="routeMetricOverride" title="Route preference">
+    <option value="">Default ({{ route_metric }})</option>
+    <option value="km">Shortest (km)</option>
+    <option value="min">Fastest (time)</option>
+  </select>
+  <label style="display:flex;align-items:center;gap:4px;font-size:12.5px;cursor:pointer;">
+    <input type="checkbox" id="chkCompareRoute"> {{ L|get_item:"Compare shortest/fastest" }}
+  </label>
+
+  <button type="button" class="btn btn-sm btn-primary" onclick="startDrive()">▶ {{ L.Go }}</button>
+  <button type="button" class="btn btn-sm" onclick="clearRoute()">{{ L.Clear }}</button>
+  <button type="button" class="btn btn-sm" id="btnNearest" onclick="togglePinMode()">{{ L|get_item:"📍 Nearest station" }}</button>
+  <span id="routeStatus" class="text-muted" style="font-size:12.5px; font-weight:600;">Pick two stations (or right-click a station on the map).</span>
+</div>
+
+<div class="map-grid">
+  <div style="position:relative;">
+    <div id="charsaddaMap"></div>
+    <div class="base-switch" id="baseSwitch">
+      <button type="button" data-base="map" onclick="setBaseMode('map')">{{ L.Map }}</button>
+      <button type="button" data-base="sat" onclick="setBaseMode('sat')">{{ L.Satellite }}</button>
+      <button type="button" data-base="hybrid" onclick="setBaseMode('hybrid')">{{ L|get_item:"Satellite + layers" }}</button>
+    </div>
+  </div>
+
+  <aside class="map-side">
+    <div style="font-size:12px; font-weight:700; color:var(--navy-800); letter-spacing:0.04em;">{{ L|get_item:"DISTRICT AT A GLANCE" }}</div>
+    <div id="glanceBox" style="font-size:13px; margin:6px 0 10px; line-height:1.55;">Loading…</div>
+    <hr style="border:none; border-top:1px solid var(--border); margin:6px 0 10px; width:100%;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+      <span style="font-size:12px; font-weight:700; color:var(--navy-800); letter-spacing:0.04em;">{{ L|get_item:"SELECTED UNIT / QUERY" }}</span>
+      <a id="openUnitBtn" href="#" class="btn btn-sm btn-primary" style="display:none;">Open this station →</a>
+    </div>
+    <div id="sideInfo" style="font-size:13px; flex:1;">
+      <p class="text-muted">Click a police station or post on the map.<br><br>Right-click anywhere (or click <strong>📍 Nearest station</strong>) to find the closest police stations by road.</p>
+    </div>
+    <div class="text-muted" style="font-size:11.5px; border-top:1px solid var(--border); padding-top:8px; margin-top:8px;">
+      Wheel = zoom • drag = move • hover = figures • click = select • double-click = open
+    </div>
+  </aside>
+</div>
+
+<!-- Context menu -->
+<div id="mapContextMenu" class="ctx-menu"></div>
+
+{% if perms.edit_areas %}
+<!-- Boundary import modal -->
+<div class="modal-backdrop" id="boundaryModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Import Official Police-Station Boundaries</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('boundaryModal')">✕</button>
+    </div>
+    <p class="text-muted" style="font-size:12.5px; margin-top:0;">
+      Supported formats: GeoJSON (<code>.geojson</code>, <code>.json</code>), KML / KMZ, or Shapefile (<code>.zip</code> or select <code>.shp</code> + <code>.dbf</code> + <code>.prj</code> together).
+      Supports WGS84 and UTM Zone 42N/43N. Boundaries are never estimated.
+    </p>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+      <input type="file" id="boundaryFilesInput" multiple accept=".geojson,.json,.kml,.kmz,.zip,.shp,.dbf,.prj">
+      <button type="button" class="btn btn-primary" onclick="previewBoundaryFiles()">Upload &amp; Preview</button>
+      <button type="button" class="btn btn-danger" style="margin-inline-start:auto;" onclick="deleteAllBoundaries()">Remove all boundaries</button>
+    </div>
+    <div id="boundaryPreviewArea" style="display:none;">
+      <div id="boundaryMatchTable" class="table-wrap" style="max-height:260px; overflow-y:auto; margin-bottom:10px;"></div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Source / authority (required, e.g. DPO Office Notification No. …)</label>
+        <input type="text" id="boundarySourceInput" placeholder="Enter official notification or source">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" onclick="closeModal('boundaryModal')">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveImportedBoundaries()">Save boundaries</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  window.MAP_INIT = {
+    savedBase: "{{ saved_base }}",
+    selectedUnitId: "{{ sel_uid|default:'' }}",
+    routeMetric: "{{ route_metric }}",
+    canEditAreas: {{ perms.edit_areas|yesno:"true,false" }}
+  };
+</script>
+<script src="{% static 'js/gis_map.js' %}"></script>
+{% endblock %}

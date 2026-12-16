@@ -1,0 +1,96 @@
+{% extends 'core/base.html' %}
+{% block title %}Import Sanctioned Strength – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Import Sanctioned Strength from Excel</h1>
+    <div class="page-sub">Upload a filled sanction-order Excel (.xlsx) or CSV file to preview and validate changes before saving.</div>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <a href="/sanctioned/template/" class="btn">📥 Download template</a>
+    <a href="/sanctioned/" class="btn">← Back to Sanctioned Strength</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="post" enctype="multipart/form-data" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="preview">
+    <input type="file" name="file" accept=".xlsx,.csv" required>
+    <button type="submit" class="btn btn-primary">Check &amp; Preview</button>
+  </form>
+</div>
+
+{% if preview %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <strong>{{ filename }}</strong>
+      <div class="text-muted" style="font-size:13px;">
+        {{ preview.changes|length }} sanctioned numbers will change • {{ preview.unchanged }} unchanged •
+        <span class="{% if preview.errors %}text-danger{% endif %}">{{ preview.errors|length }} errors</span> •
+        {{ preview.warnings|length }} warnings
+      </div>
+    </div>
+  </div>
+
+  {% if preview.errors %}
+  <div class="alert alert-danger">
+    <strong>Errors found – nothing can be saved until corrected in the file:</strong>
+    <ul style="margin:6px 0 0; padding-left:18px;">
+      {% for e in preview.errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if preview.warnings %}
+  <div class="alert alert-warning">
+    <strong>Warnings:</strong>
+    <ul style="margin:6px 0 0; padding-left:18px;">
+      {% for w in preview.warnings %}<li>{{ w }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Unit</th>
+          <th class="num">Rank</th>
+          <th class="num">Current</th>
+          <th class="num">New</th>
+          <th class="num">Change</th>
+          <th class="num">Cell</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in preview.changes %}
+        <tr>
+          <td>{{ c.unit }}</td>
+          <td class="num">{{ c.designation }}</td>
+          <td class="num">{{ c.old }}</td>
+          <td class="num"><strong>{{ c.new }}</strong></td>
+          <td class="num {% if c.diff > 0 %}text-ok{% else %}text-danger{% endif %}">
+            {% if c.diff > 0 %}+{{ c.diff }}{% else %}{{ c.diff }}{% endif %}
+          </td>
+          <td class="num text-muted">{{ c.cell }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-muted" style="text-align:center;">No differences found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if not preview.errors and preview.changes %}
+  <form method="post" style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="apply">
+    <a href="/sanctioned/" class="btn">Cancel</a>
+    <button type="submit" class="btn btn-primary">Save {{ preview.changes|length }} changes (auto-backup first)</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

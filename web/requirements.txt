@@ -1,0 +1,10 @@
+Django>=5.1,<7.0
+whitenoise>=6.7
+psycopg2-binary>=2.9.9
+dj-database-url>=2.2.0
+gunicorn>=23.0.0
+openpyxl>=3.1
+reportlab>=4.0
+arabic-reshaper>=3.0
+python-bidi>=0.4
+pillow>=9.0

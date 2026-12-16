@@ -1,0 +1,32 @@
+# Python / Virtualenv
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+
+# Django / Databases / Confidential Data
+*.sqlite3
+*.db
+*.db-journal
+db.sqlite3
+staticfiles/
+media/
+backups/
+tiles/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*recovery_key*.txt
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+.pytest_cache/

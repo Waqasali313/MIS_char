@@ -1,0 +1,36 @@
+{% extends 'core/auth_base.html' %}
+{% block title %}Administrator recovery key{% endblock %}
+{% block content %}
+<h2 style="margin-top:0; color:#13255c;">Recovery key for administrator "{{ username }}"</h2>
+<p style="color:#5d6676; font-size:13px;">
+  If you forget your password, click <strong>Forgot password?</strong> on the log-in page and enter this key to set a new password.
+  Each key works <strong>once</strong>; after use you get a new key.
+</p>
+<div style="background:#fffbe6; border:1px solid #d4b94e; border-radius:6px; padding:14px; text-align:center; font-family:monospace; font-size:21px; font-weight:700; letter-spacing:1.5px; color:#1e2b2a; margin:14px 0;" id="rkBox">{{ key }}</div>
+
+<ul style="font-size:12.5px; color:#444; padding-left:18px; margin-bottom:14px;">
+  <li>Write it on paper and keep it in a sealed envelope in the office safe, or save it to a USB drive.</li>
+  <li>Only a salted hash is stored on the server. Do not leave the saved file on a shared computer.</li>
+  <li>This key is shown only now. You can generate a replacement later under <strong>Account → My recovery key</strong>.</li>
+</ul>
+
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+<div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+  <button type="button" class="btn" onclick="navigator.clipboard.writeText('{{ key }}'); this.textContent='Copied ✓';">Copy key</button>
+  <form method="post" style="display:inline;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="download">
+    <button type="submit" class="btn">Save to a file (.txt)…</button>
+  </form>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer; margin-bottom:14px;">
+    <input type="checkbox" name="confirmed" id="rkConfirm" onchange="document.getElementById('rkDoneBtn').disabled = !this.checked">
+    <span>I have written down or saved the recovery key</span>
+  </label>
+  <button type="submit" id="rkDoneBtn" class="btn btn-primary" style="width:100%;" disabled>Done – Continue to Log in</button>
+</form>
+{% endblock %}

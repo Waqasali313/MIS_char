@@ -1,0 +1,106 @@
+{% load static core_tags %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{% if is_rtl %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ L.DISTRICT_TITLE|default:"Charsadda Police Staff Manager" }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body data-lock-minutes="{{ lock_minutes }}">
+<div class="app-shell">
+  <aside class="sidebar" id="appSidebar">
+    <div class="sidebar-brand">
+      <div class="badge-title">District Police Charsadda</div>
+      <div class="app-title">Staff Manager v3.3</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">{% if is_rtl %}مرکزی{% else %}Operations{% endif %}</div>
+      <a href="/" class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">📊 {{ L.Dashboard }}</a>
+      <a href="/map/" class="nav-link {% if active_nav == 'map' %}active{% endif %}">🗺 {{ L|get_item:"District GIS Map"|default:"District GIS Map" }}</a>
+      <a href="/overview/" class="nav-link {% if active_nav == 'overview' %}active{% endif %}">📋 {{ L|get_item:"District Overview"|default:"District Overview" }}</a>
+
+      <div class="nav-section">{% if is_rtl %}نفری و وسائل{% else %}Strength &amp; Personnel{% endif %}</div>
+      <a href="/sanctioned/" class="nav-link {% if active_nav == 'sanctioned' %}active{% endif %}">⚖ {{ L|get_item:"Sanctioned Strength"|default:"Sanctioned Strength" }}</a>
+      <a href="/staff/" class="nav-link {% if active_nav == 'staff' %}active{% endif %}">👮 {{ L|get_item:"Staff Management"|default:"Staff Management" }}</a>
+      <a href="/find/" class="nav-link {% if active_nav == 'find' %}active{% endif %}">🔎 {{ L|get_item:"Find Staff"|default:"Find Staff" }}</a>
+      <a href="/resources/" class="nav-link {% if active_nav == 'resources' %}active{% endif %}">🚓 {{ L.Resources }}</a>
+      <a href="/roster/" class="nav-link {% if active_nav == 'roster' %}active{% endif %}">📅 {{ L|get_item:"Duty Roster"|default:"Duty Roster" }}</a>
+      <a href="/reports/" class="nav-link {% if active_nav == 'reports' %}active{% endif %}">🖨 {{ L.Reports }}</a>
+      <a href="/units/" class="nav-link {% if active_nav == 'units' %}active{% endif %}">🏛 {{ L|get_item:"Station details"|default:"Station Details" }}</a>
+
+      {% if perms.view_audit or perms.settings or perms.manage_users %}
+      <div class="nav-section">{% if is_rtl %}انتظامیہ{% else %}Administration{% endif %}</div>
+      {% if perms.view_audit %}
+      <a href="/audit/" class="nav-link {% if active_nav == 'audit' %}active{% endif %}">🛡 {{ L|get_item:"Change Log"|default:"Change Log" }}</a>
+      {% endif %}
+      {% if perms.settings %}
+      <a href="/settings/" class="nav-link {% if active_nav == 'settings' %}active{% endif %}">⚙ {{ L.Settings }}</a>
+      {% endif %}
+      {% if perms.manage_users %}
+      <a href="/users/" class="nav-link {% if active_nav == 'users' %}active{% endif %}">👥 {{ L|get_item:"User Accounts"|default:"User Accounts" }}</a>
+      {% endif %}
+      {% endif %}
+    </nav>
+    <div class="sidebar-footer">
+      <div>Last backup: <strong>{{ last_backup }}</strong></div>
+      <div style="margin-top:4px;">Idle lock: {% if lock_minutes %}{{ lock_minutes }} min{% else %}Off{% endif %}</div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-sm btn-ghost mobile-menu-btn" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+        <span class="topbar-title">{{ L|get_item:"DISTRICT POLICE CHARSADDA – STAFF MANAGER" }}</span>
+      </div>
+
+      <form class="topbar-search" action="/find/" method="get">
+        <input id="topQuickFind" type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{{ L|get_item:'Find staff (name, belt, CNIC, phone)' }}">
+        <button type="submit" class="btn btn-sm btn-ghost">{{ L.Find }}</button>
+      </form>
+
+      <div class="topbar-actions">
+        <form action="/account/language/" method="post" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <input type="hidden" name="lang" value="{% if is_rtl %}en{% else %}ur{% endif %}">
+          <button type="submit" class="btn btn-sm btn-ghost" title="Switch language / زبان تبدیل کریں">
+            {% if is_rtl %}English{% else %}اردو{% endif %}
+          </button>
+        </form>
+
+        <span class="user-pill">
+          👤 {{ app_user.username }}
+          <span class="role-badge">{{ app_role_label }}</span>
+        </span>
+
+        <form id="lockNowForm" action="/lock-now/" method="post" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-ghost" title="Lock now (Ctrl+L)">🔒 {{ L|get_item:"Lock now" }}</button>
+        </form>
+
+        <a href="/change-password/" class="btn btn-sm btn-ghost" title="Change my password">🔑</a>
+        {% if app_user.role == 'admin' %}
+        <a href="/account/recovery-key/" class="btn btn-sm btn-ghost" title="My recovery key">🛡 {{ L.Key }}</a>
+        {% endif %}
+        <a href="/logout/" class="btn btn-sm btn-ghost" onclick="return confirm('Log out and switch user?')">↩ {{ L|get_item:"Log out" }}</a>
+      </div>
+    </header>
+
+    <main class="content-wrap">
+      {% if messages %}
+        {% for m in messages %}
+          <div class="alert alert-{{ m.tags|default:'info' }}">{{ m }}</div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

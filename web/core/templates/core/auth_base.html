@@ -1,0 +1,55 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Charsadda Police Staff Manager{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0c1738 0%, #1f3a93 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 480px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .auth-banner {
+      background: #13255c;
+      color: #fff;
+      padding: 20px 24px;
+      text-align: center;
+    }
+    .auth-banner h1 { margin: 0; font-size: 18px; letter-spacing: 0.04em; }
+    .auth-banner p { margin: 4px 0 0; color: #c7d4fb; font-size: 13px; }
+    .auth-body { padding: 22px 24px; }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card" {% if wide %}style="max-width: 580px;"{% endif %}>
+    <div class="auth-banner">
+      <h1>DISTRICT POLICE CHARSADDA</h1>
+      <p>Staff Manager &amp; Operational GIS Portal (v3.3 Web)</p>
+    </div>
+    <div class="auth-body">
+      {% if messages %}
+        {% for m in messages %}
+          <div class="alert alert-{{ m.tags|default:'info' }}">{{ m }}</div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+</body>
+</html>

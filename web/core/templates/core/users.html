@@ -1,0 +1,170 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}User Accounts – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ L|get_item:"User Accounts" }}</h1>
+    <div class="page-sub">Administrator: everything. Data entry: add/edit/transfer staff, import/export, backups, resources, roster. Viewer: read-only without CNIC/phone.</div>
+  </div>
+  <button type="button" class="btn btn-primary" onclick="openModal('newUserModal')">+ New user</button>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>User name</th>
+          <th>Full name</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Last login</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>{{ u.full_name }}</td>
+          <td>{{ u.role_label }}</td>
+          <td>
+            {% if u.active %}
+            <span class="pill pill-green">active</span>
+            {% else %}
+            <span class="pill pill-red">disabled</span>
+            {% endif %}
+          </td>
+          <td>{{ u.last_login|default:"–" }}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-sm" onclick="openEditUser({{ u.id }}, '{{ u.username|escapejs }}', '{{ u.full_name|escapejs }}', '{{ u.role }}', {{ u.active }})">Edit role / status</button>
+            <button type="button" class="btn btn-sm" onclick="openResetPw({{ u.id }}, '{{ u.username|escapejs }}')">Reset password…</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- New User Modal -->
+<div class="modal-backdrop" id="newUserModal">
+  <div class="modal-box" style="max-width:460px;">
+    <div class="modal-head">
+      <h3>New user</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('newUserModal')">✕</button>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>User name *</label>
+        <input type="text" name="username" required placeholder="3–30 chars, no spaces">
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Full name / designation</label>
+        <input type="text" name="full_name">
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Role</label>
+        <select name="role">
+          {% for k, label in roles.items %}
+          <option value="{{ k }}" {% if k == 'data_entry' %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Temporary password *</label>
+        <input type="password" name="password" required>
+        <small class="text-muted">At least 8 chars with letters and a digit. User must change it at first login.</small>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>Repeat password *</label>
+        <input type="password" name="password2" required>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" onclick="closeModal('newUserModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create user</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal-backdrop" id="editUserModal">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-head">
+      <h3 id="euTitle">Edit user</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('editUserModal')">✕</button>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update">
+      <input type="hidden" name="user_id" id="eu_id">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Full name / designation</label>
+        <input type="text" name="full_name" id="eu_name">
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Role</label>
+        <select name="role" id="eu_role">
+          {% for k, label in roles.items %}
+          <option value="{{ k }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; cursor:pointer;">
+        <input type="checkbox" name="active" id="eu_active">
+        <span>Account enabled</span>
+      </label>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" onclick="closeModal('editUserModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal-backdrop" id="resetPwModal">
+  <div class="modal-box" style="max-width:420px;">
+    <div class="modal-head">
+      <h3 id="rpTitle">Reset password</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('resetPwModal')">✕</button>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reset">
+      <input type="hidden" name="user_id" id="rp_id">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>Temporary password *</label>
+        <input type="password" name="password" required>
+        <small class="text-muted">The user must choose their own password at next login.</small>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" onclick="closeModal('resetPwModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Reset password</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openEditUser(id, username, fullName, role, active) {
+  document.getElementById('euTitle').textContent = 'Edit user – ' + username;
+  document.getElementById('eu_id').value = id;
+  document.getElementById('eu_name').value = fullName;
+  document.getElementById('eu_role').value = role;
+  document.getElementById('eu_active').checked = Boolean(active);
+  openModal('editUserModal');
+}
+function openResetPw(id, username) {
+  document.getElementById('rpTitle').textContent = 'Reset password for ' + username;
+  document.getElementById('rp_id').value = id;
+  openModal('resetPwModal');
+}
+</script>
+{% endblock %}

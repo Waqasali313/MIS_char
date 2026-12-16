@@ -1,0 +1,311 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}Duty Roster – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="split-layout">
+  {% include 'core/partials/unit_tree.html' with extra_qs="date="|add:date %}
+
+  <div>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">{{ scope_title }}</h1>
+        <div class="page-sub">{{ scope_sub }}</div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <a href="?scope={{ scope|urlencode }}&include_posts={% if include_posts %}1{% else %}0{% endif %}&date={{ prev_date }}" class="btn btn-sm">◀</a>
+        <form method="get" style="display:flex; gap:4px; align-items:center;">
+          <input type="hidden" name="scope" value="{{ scope }}">
+          <input type="hidden" name="include_posts" value="{% if include_posts %}1{% else %}0{% endif %}">
+          <input type="date" name="date" value="{{ date }}" onchange="this.form.submit()">
+        </form>
+        <a href="?scope={{ scope|urlencode }}&include_posts={% if include_posts %}1{% else %}0{% endif %}&date={{ next_date }}" class="btn btn-sm">▶</a>
+        <a href="?scope={{ scope|urlencode }}&include_posts={% if include_posts %}1{% else %}0{% endif %}&date={{ today_date }}" class="btn btn-sm">{{ L.Today }}</a>
+        <span class="text-muted" style="font-weight:600; margin-inline-start:6px;">{{ day_name }}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          {% if perms.edit_roster and sel_unit %}
+          <button type="button" class="btn btn-primary" onclick="openDutyModal(null)">{{ L|get_item:"+ Add duty" }}</button>
+          <form method="post" action="/roster/copy-prev/" style="display:inline;" onsubmit="return confirm('Copy all duties from {{ prev_date }} to {{ date }}?')">
+            {% csrf_token %}
+            <input type="hidden" name="unit_id" value="{{ sel_unit.id }}">
+            <input type="hidden" name="date" value="{{ date }}">
+            <input type="hidden" name="scope" value="{{ scope }}">
+            <input type="hidden" name="include_posts" value="{% if include_posts %}1{% else %}0{% endif %}">
+            <button type="submit" class="btn">{{ L|get_item:"Copy from previous day" }}</button>
+          </form>
+          {% endif %}
+          {% if perms.reports and sel_unit %}
+          <a href="/reports/?kind=roster&unit={{ sel_unit.id }}&date={{ date }}" class="btn">🖨 Print roster (PDF)…</a>
+          <a href="/reports/?kind=naka&unit={{ sel_unit.id }}&date={{ date }}" class="btn">🖨 Print nakabandi / patrol sheet…</a>
+          {% endif %}
+        </div>
+        {% if perms.edit_roster %}
+        <button type="button" class="btn" onclick="openModal('dutyTypesModal')">Duty types…</button>
+        {% endif %}
+      </div>
+
+      {% if not sel_unit %}
+        <p class="text-muted">Select one police station, post or office on the left to view and enter its duty roster.</p>
+      {% else %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ L.Duty }}</th>
+              <th>{{ L|get_item:"Point / location" }}</th>
+              <th class="num">{{ L.Time }}</th>
+              <th>{{ L.Officers }}</th>
+              <th>{{ L.Vehicle }}</th>
+              <th>{{ L.Remarks }}</th>
+              <th>{{ L.Unit }}</th>
+              {% if perms.edit_roster %}<th>{{ L.Actions }}</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in duties %}
+            <tr>
+              <td><strong>{{ r.duty }}</strong></td>
+              <td>{{ r.point }}</td>
+              <td class="num">{% if r.time_from or r.time_to %}{{ r.time_from }}–{{ r.time_to }}{% endif %}</td>
+              <td>{{ r.team_text }}</td>
+              <td>{{ r.vehicle }}</td>
+              <td>{{ r.remarks }}</td>
+              <td>{{ r.unit }}</td>
+              {% if perms.edit_roster %}
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn btn-sm" onclick="editDuty({{ r.id }})">Edit</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="deleteDuty({{ r.id }})">Delete</button>
+              </td>
+              {% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-muted" style="text-align:center; padding:20px;">No duties entered for {{ date }}.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="text-muted" style="font-size:12.5px; margin-top:10px;">
+        {{ duties|length }} duties • {{ deployed_count }} officers deployed • {{ free_staff|length }} of {{ on_duty_count }} on-duty staff not yet given a duty{% if free_staff %}:
+          {% for s in free_staff|slice:":12" %}{{ s.dshort }} {{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if free_staff|length > 12 %} …{% endif %}
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if perms.edit_roster and sel_unit %}
+<div class="modal-backdrop" id="dutyModal">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-head">
+      <h3 id="dutyModalTitle">Add duty – {{ day_pretty }}</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('dutyModal')">✕</button>
+    </div>
+    <div id="dutyErr" class="alert alert-danger" style="display:none;"></div>
+    <input type="hidden" id="df_id">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Type of duty</label>
+        <select id="df_type">
+          {% for dt in duty_types %}<option value="{{ dt.id }}">{{ dt.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Station / post</label>
+        <select id="df_unit">
+          {% for u in unit_choices %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Point / location</label>
+        <input type="text" id="df_point">
+      </div>
+      <div class="form-group">
+        <label>Vehicle (reg. no. / mobile)</label>
+        <input type="text" id="df_vehicle">
+      </div>
+      <div class="form-group">
+        <label>From (HH:MM, 24-hour)</label>
+        <input type="text" id="df_from" placeholder="08:00">
+      </div>
+      <div class="form-group">
+        <label>To (HH:MM, 24-hour)</label>
+        <input type="text" id="df_to" placeholder="20:00">
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:10px;">
+      <label>Remarks</label>
+      <input type="text" id="df_remarks">
+    </div>
+    <div class="form-group" style="margin-top:10px;">
+      <label>Officers (tick to assign)</label>
+      <div style="border:1px solid #c5cddb; border-radius:6px; max-height:220px; overflow-y:auto; padding:8px;">
+        {% for s in staff_candidates %}
+        <label style="display:flex; align-items:center; gap:8px; padding:3px 4px; cursor:pointer; color:{% if s.status != 'On duty' %}#888{% else %}inherit{% endif %};">
+          <input type="checkbox" class="df-staff-cb" value="{{ s.id }}">
+          <span>{{ s.dshort }} <strong>{{ s.name }}</strong>{% if s.belt_no %} ({{ s.belt_no }}){% endif %}{% if s.status != 'On duty' %} – {{ s.status }}{% endif %}</span>
+        </label>
+        {% empty %}
+        <div class="text-muted">No staff posted in this unit yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+      <button type="button" class="btn" onclick="closeModal('dutyModal')">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="saveDuty(false)">Save duty</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if perms.edit_roster %}
+<div class="modal-backdrop" id="dutyTypesModal">
+  <div class="modal-box" style="max-width:720px;">
+    <div class="modal-head">
+      <h3>Duty Types</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('dutyTypesModal')">✕</button>
+    </div>
+    <p class="text-muted" style="font-size:12.5px; margin-top:0;">Types marked "Sheet" are printed on the nakabandi / patrol duty sheet.</p>
+    <form method="post" action="/roster/types/" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input type="text" name="name" placeholder="Duty type name" required>
+      <input type="text" name="name_ur" placeholder="Urdu name (optional)" dir="rtl">
+      <label style="display:flex; align-items:center; gap:4px; font-size:13px;">
+        <input type="checkbox" name="on_sheet"> Print on nakabandi sheet
+      </label>
+      <button type="submit" class="btn btn-primary">+ Add</button>
+    </form>
+    <div class="table-wrap" style="max-height:46vh; overflow-y:auto;">
+      <table class="data-table">
+        <thead><tr><th>Duty type</th><th>Urdu name</th><th class="num">Sheet</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for dt in duty_types %}
+          <tr>
+            <td>{{ dt.name }}</td>
+            <td>
+              <form method="post" action="/roster/types/" style="display:flex; gap:4px;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="urdu">
+                <input type="hidden" name="id" value="{{ dt.id }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="text" name="name_ur" value="{{ dt.name_ur }}" dir="rtl" style="width:160px;">
+                <button type="submit" class="btn btn-sm">Save</button>
+              </form>
+            </td>
+            <td class="num">{% if dt.on_sheet %}✓{% endif %}</td>
+            <td>
+              <form method="post" action="/roster/types/" onsubmit="return confirm('Delete this duty type?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="id" value="{{ dt.id }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const DUTIES_DATA = {
+  {% for r in duties %}
+  "{{ r.id }}": {
+    id: {{ r.id }},
+    unit_id: {{ r.unit_id }},
+    duty_type_id: {{ r.duty_type_id }},
+    point: "{{ r.point|escapejs }}",
+    time_from: "{{ r.time_from|escapejs }}",
+    time_to: "{{ r.time_to|escapejs }}",
+    vehicle: "{{ r.vehicle|escapejs }}",
+    remarks: "{{ r.remarks|escapejs }}",
+    team_ids: [{% for m in r.team %}{{ m.id }}{% if not forloop.last %},{% endif %}{% endfor %}]
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+};
+
+function openDutyModal(did) {
+  document.getElementById('dutyErr').style.display = 'none';
+  document.getElementById('df_id').value = did || '';
+  document.querySelectorAll('.df-staff-cb').forEach(cb => cb.checked = false);
+  if (!did) {
+    document.getElementById('dutyModalTitle').textContent = 'Add duty – {{ day_pretty|escapejs }}';
+    ['df_point', 'df_from', 'df_to', 'df_vehicle', 'df_remarks'].forEach(id => document.getElementById(id).value = '');
+  } else {
+    const r = DUTIES_DATA[String(did)];
+    if (!r) return;
+    document.getElementById('dutyModalTitle').textContent = 'Edit duty – {{ day_pretty|escapejs }}';
+    document.getElementById('df_type').value = String(r.duty_type_id);
+    document.getElementById('df_unit').value = String(r.unit_id);
+    document.getElementById('df_point').value = r.point;
+    document.getElementById('df_from').value = r.time_from;
+    document.getElementById('df_to').value = r.time_to;
+    document.getElementById('df_vehicle').value = r.vehicle;
+    document.getElementById('df_remarks').value = r.remarks;
+    const chosen = new Set(r.team_ids.map(String));
+    document.querySelectorAll('.df-staff-cb').forEach(cb => { cb.checked = chosen.has(cb.value); });
+  }
+  openModal('dutyModal');
+}
+
+function editDuty(did) { openDutyModal(did); }
+
+async function saveDuty(confirmWarnings) {
+  const errBox = document.getElementById('dutyErr');
+  errBox.style.display = 'none';
+  const staffIds = Array.from(document.querySelectorAll('.df-staff-cb:checked')).map(cb => Number(cb.value));
+  const payload = {
+    id: document.getElementById('df_id').value || null,
+    date: "{{ date }}",
+    unit_id: document.getElementById('df_unit').value,
+    duty_type_id: document.getElementById('df_type').value,
+    point: document.getElementById('df_point').value,
+    time_from: document.getElementById('df_from').value,
+    time_to: document.getElementById('df_to').value,
+    vehicle: document.getElementById('df_vehicle').value,
+    remarks: document.getElementById('df_remarks').value,
+    staff_ids: staffIds,
+    confirm_warnings: confirmWarnings,
+  };
+  try {
+    const res = await apiFetch('/api/roster/save/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.needs_confirm) {
+      if (confirm('Please check:\n\n• ' + res.warnings.join('\n• ') + '\n\nSave anyway?')) {
+        return saveDuty(true);
+      }
+      return;
+    }
+    window.location.reload();
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.style.display = 'block';
+  }
+}
+
+async function deleteDuty(did) {
+  if (!confirm('Delete this duty?')) return;
+  try {
+    await apiFetch(`/api/roster/${did}/delete/`, { method: 'POST' });
+    window.location.reload();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+</script>
+{% endblock %}

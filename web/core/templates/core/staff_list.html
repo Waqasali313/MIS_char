@@ -1,0 +1,136 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}Staff Management – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="split-layout">
+  {% include 'core/partials/unit_tree.html' %}
+
+  <div>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">{{ scope_title }}</h1>
+        <div class="page-sub">{{ scope_sub }} &nbsp;•&nbsp; {{ rows|length }} staff shown</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        {% if perms.edit_staff %}
+        <button type="button" class="btn btn-primary" onclick="openStaffForm(null)">{{ L|get_item:"+ Add staff" }}</button>
+        {% endif %}
+        {% if perms.import_staff %}
+        <button type="button" class="btn" onclick="openModal('csvImportModal')">📥 Import CSV…</button>
+        {% endif %}
+        {% if perms.export_data %}
+        <a href="/staff/export/csv/?scope={{ scope|urlencode }}&include_posts={% if include_posts %}1{% else %}0{% endif %}&show_out={% if show_out %}1{% else %}0{% endif %}" class="btn">📤 {{ L|get_item:"Export this list (CSV)" }}</a>
+        <a href="/staff/export/excel/" class="btn">📊 Export Excel</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="staffQuickFilter" placeholder="Filter table…" oninput="filterStaffTable(this.value)" style="width:240px;">
+        </div>
+        <label style="font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" {% if show_out %}checked{% endif %}
+                 onchange="window.location.href='?scope={{ scope|urlencode }}&include_posts={% if include_posts %}1{% else %}0{% endif %}&show_out=' + (this.checked ? '1' : '0')">
+          <span>Show transferred out / retired</span>
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="staffTable">
+          <thead>
+            <tr>
+              <th>{{ L.Name }}</th>
+              <th>{{ L|get_item:"Father name" }}</th>
+              <th>{{ L.Designation }}</th>
+              <th class="num">{{ L|get_item:"Belt No." }}</th>
+              <th class="num">{{ L|get_item:"Personal No." }}</th>
+              {% if perms.export_data %}
+              <th>{{ L.CNIC }}</th>
+              <th>{{ L.Phone }}</th>
+              {% endif %}
+              <th>{{ L|get_item:"Posted at" }}</th>
+              <th class="num">{{ L.Since }}</th>
+              <th>{{ L.Status }}</th>
+              <th>{{ L.Duty }}</th>
+              <th data-nosort="1">{{ L.Actions }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+            <tr class="{% if r.status == 'Suspended' or r.status == 'Absent' %}row-vac{% endif %}" data-search="{{ r.name|lower }} {{ r.father_name|lower }} {{ r.belt_no|lower }} {{ r.personal_no|lower }} {{ r.unit|lower }} {{ r.designation|lower }} {{ r.status|lower }}">
+              <td><strong>{{ r.name }}</strong>{% if r.name_ur %}<br><span class="text-muted" style="font-size:12px;">{{ r.name_ur }}</span>{% endif %}</td>
+              <td>{{ r.father_name }}</td>
+              <td>{{ r.designation }}</td>
+              <td class="num">{{ r.belt_no }}</td>
+              <td class="num">{{ r.personal_no }}</td>
+              {% if perms.export_data %}
+              <td>{{ r.cnic }}</td>
+              <td>{{ r.phone }}</td>
+              {% endif %}
+              <td>{{ r.unit }}</td>
+              <td class="num">{{ r.posting_date }}</td>
+              <td><span class="pill {% if r.status == 'On duty' %}pill-green{% elif r.status == 'Suspended' or r.status == 'Absent' %}pill-red{% else %}pill-amber{% endif %}">{{ r.status }}</span></td>
+              <td>{{ r.duty }}</td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn btn-sm" onclick="openStaffForm({{ r.id }})">{% if perms.edit_staff %}Edit{% else %}View{% endif %}</button>
+                {% if perms.edit_staff %}
+                <button type="button" class="btn btn-sm" onclick="openTransferModal({{ r.id }}, '{{ r.name|escapejs }}')">Transfer</button>
+                {% endif %}
+                <button type="button" class="btn btn-sm" onclick="openHistoryModal({{ r.id }}, '{{ r.name|escapejs }}')">History</button>
+                {% if perms.delete_staff %}
+                <button type="button" class="btn btn-sm btn-danger" onclick="deleteStaff({{ r.id }}, '{{ r.name|escapejs }}')">Delete</button>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="12" class="text-muted" style="text-align:center; padding:24px;">No staff records found in this unit.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="pager" id="staffTable-pager"></div>
+    </div>
+  </div>
+</div>
+
+{% include 'core/partials/staff_modals.html' %}
+
+{% if perms.import_staff %}
+<div class="modal-backdrop" id="csvImportModal">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-head">
+      <h3>Import Staff from CSV</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('csvImportModal')">✕</button>
+    </div>
+    <p class="text-muted" style="font-size:13px;">
+      Download the CSV template first, fill in Excel, and save as CSV. Designation may be full name or short form (SHO, Insp, SI, ASI, HC, FC, LC, Driver, CO, Clerk, Class-IV). An automatic safety backup is created before import.
+    </p>
+    <div style="margin-bottom:12px;">
+      <a href="/staff/import/template/" class="btn btn-sm">📥 Download CSV import template…</a>
+    </div>
+    <form method="post" action="/staff/import/csv/" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="file" name="file" accept=".csv" required style="margin-bottom:14px; display:block; width:100%;">
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" onclick="closeModal('csvImportModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Import CSV</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+enhanceTable('staffTable', 50);
+function filterStaffTable(q) {
+  q = (q || '').trim().toLowerCase();
+  document.querySelectorAll('#staffTable tbody tr[data-search]').forEach(tr => {
+    tr.style.display = !q || tr.dataset.search.includes(q) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,282 @@
+<!-- Staff Add/Edit Modal, Transfer Modal, History Modal -->
+<div class="modal-backdrop" id="staffFormModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="staffModalTitle">Add staff member</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('staffFormModal')">✕</button>
+    </div>
+    <div id="staffFormErr" class="alert alert-danger" style="display:none;"></div>
+    <form id="staffForm" onsubmit="return submitStaffForm(false)">
+      <input type="hidden" id="sf_id" value="">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Name *</label>
+          <input type="text" id="sf_name" required>
+        </div>
+        <div class="form-group">
+          <label>Name in Urdu (optional)</label>
+          <input type="text" id="sf_name_ur" dir="rtl">
+        </div>
+        <div class="form-group">
+          <label>Father name</label>
+          <input type="text" id="sf_father_name">
+        </div>
+        <div class="form-group">
+          <label>Designation / rank *</label>
+          <select id="sf_designation_id" required>
+            <option value="">(choose)</option>
+            {% for d in designations %}
+            <option value="{{ d.id }}">{{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Belt No.</label>
+          <input type="text" id="sf_belt_no">
+        </div>
+        <div class="form-group">
+          <label>Personal No.</label>
+          <input type="text" id="sf_personal_no">
+        </div>
+        {% if perms.export_data %}
+        <div class="form-group">
+          <label>CNIC (17301-1234567-1)</label>
+          <input type="text" id="sf_cnic" placeholder="17301-1234567-1">
+        </div>
+        <div class="form-group">
+          <label>Mobile / phone</label>
+          <input type="text" id="sf_phone">
+        </div>
+        {% endif %}
+        <div class="form-group">
+          <label>Posted at</label>
+          <select id="sf_unit_id">
+            <option value="">(no unit)</option>
+            {% for u in all_units %}
+            <option value="{{ u.id }}">{{ u.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Posted since (YYYY-MM-DD)</label>
+          <input type="text" id="sf_posting_date" placeholder="YYYY-MM-DD">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="sf_status">
+            {% for s in statuses %}
+            <option value="{{ s }}">{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Duty / role (e.g. Moharrir, IO)</label>
+          <input type="text" id="sf_duty">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>Remarks</label>
+        <textarea id="sf_remarks" rows="2"></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; flex-wrap:wrap;">
+        <button type="button" class="btn" onclick="closeModal('staffFormModal')">Cancel</button>
+        {% if perms.edit_staff %}
+        <button type="button" id="sf_saveAddBtn" class="btn" onclick="submitStaffForm(true)">Save and add another</button>
+        <button type="submit" id="sf_saveBtn" class="btn btn-primary">Save</button>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="transferModal">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-head">
+      <h3 id="trTitle">Transfer Staff</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('transferModal')">✕</button>
+    </div>
+    <input type="hidden" id="tr_sid">
+    <div class="form-group" style="margin-bottom:10px;">
+      <label>New posting</label>
+      <select id="tr_unit_id">
+        <option value="">(choose station / post)</option>
+        {% for u in all_units %}
+        <option value="{{ u.id }}">{{ u.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>Date (YYYY-MM-DD)</label>
+      <input type="text" id="tr_date" value="{{ today|default:'' }}">
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn" onclick="closeModal('transferModal')">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="submitTransfer()">Transfer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="historyModal">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-head">
+      <h3 id="histTitle">Staff History</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('historyModal')">✕</button>
+    </div>
+    <div id="histBody" style="font-size:13.5px; max-height:60vh; overflow-y:auto;"></div>
+    <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+      <button type="button" class="btn" onclick="closeModal('historyModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CAN_EDIT_STAFF = {{ perms.edit_staff|yesno:"true,false" }};
+const DEFAULT_UNIT_ID = "{{ sel_unit.id|default:'' }}";
+const TODAY_STR = "{{ today|default:'' }}" || new Date().toISOString().slice(0, 10);
+
+async function openStaffForm(sid) {
+  document.getElementById('staffFormErr').style.display = 'none';
+  document.getElementById('sf_id').value = sid || '';
+  if (!sid) {
+    document.getElementById('staffModalTitle').textContent = 'Add staff member';
+    ['name', 'name_ur', 'father_name', 'belt_no', 'personal_no', 'duty', 'remarks'].forEach(k => {
+      const el = document.getElementById('sf_' + k);
+      if (el) el.value = '';
+    });
+    if (document.getElementById('sf_cnic')) document.getElementById('sf_cnic').value = '';
+    if (document.getElementById('sf_phone')) document.getElementById('sf_phone').value = '';
+    document.getElementById('sf_designation_id').value = '';
+    document.getElementById('sf_unit_id').value = DEFAULT_UNIT_ID;
+    document.getElementById('sf_posting_date').value = TODAY_STR;
+    document.getElementById('sf_status').value = 'On duty';
+    const sa = document.getElementById('sf_saveAddBtn');
+    if (sa) sa.style.display = 'inline-flex';
+    openModal('staffFormModal');
+    return;
+  }
+
+  try {
+    const res = await apiFetch(`/api/staff/${sid}/`);
+    const s = res.staff;
+    document.getElementById('staffModalTitle').textContent = CAN_EDIT_STAFF ? 'Edit staff member' : 'Staff member (read-only)';
+    document.getElementById('sf_name').value = s.name || '';
+    document.getElementById('sf_name_ur').value = s.name_ur || '';
+    document.getElementById('sf_father_name').value = s.father_name || '';
+    document.getElementById('sf_designation_id').value = s.designation_id || '';
+    document.getElementById('sf_belt_no').value = s.belt_no || '';
+    document.getElementById('sf_personal_no').value = s.personal_no || '';
+    if (document.getElementById('sf_cnic')) document.getElementById('sf_cnic').value = s.cnic || '';
+    if (document.getElementById('sf_phone')) document.getElementById('sf_phone').value = s.phone || '';
+    document.getElementById('sf_unit_id').value = s.unit_id || '';
+    document.getElementById('sf_posting_date').value = s.posting_date || '';
+    document.getElementById('sf_status').value = s.status || 'On duty';
+    document.getElementById('sf_duty').value = s.duty || '';
+    document.getElementById('sf_remarks').value = s.remarks || '';
+    const sa = document.getElementById('sf_saveAddBtn');
+    if (sa) sa.style.display = 'none';
+    if (!CAN_EDIT_STAFF) {
+      document.querySelectorAll('#staffForm input, #staffForm select, #staffForm textarea').forEach(el => el.disabled = true);
+    }
+    openModal('staffFormModal');
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function submitStaffForm(addAnother, extraFlags = {}) {
+  const errBox = document.getElementById('staffFormErr');
+  errBox.style.display = 'none';
+  const payload = Object.assign({
+    id: document.getElementById('sf_id').value || null,
+    name: document.getElementById('sf_name').value,
+    name_ur: document.getElementById('sf_name_ur').value,
+    father_name: document.getElementById('sf_father_name').value,
+    designation_id: document.getElementById('sf_designation_id').value,
+    belt_no: document.getElementById('sf_belt_no').value,
+    personal_no: document.getElementById('sf_personal_no').value,
+    cnic: document.getElementById('sf_cnic') ? document.getElementById('sf_cnic').value : '',
+    phone: document.getElementById('sf_phone') ? document.getElementById('sf_phone').value : '',
+    unit_id: document.getElementById('sf_unit_id').value,
+    posting_date: document.getElementById('sf_posting_date').value,
+    status: document.getElementById('sf_status').value,
+    duty: document.getElementById('sf_duty').value,
+    remarks: document.getElementById('sf_remarks').value,
+  }, extraFlags);
+
+  try {
+    const res = await apiFetch('/api/staff/save/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.needs_confirm || res.needs_no_unit_confirm) {
+      if (confirm((res.warnings || []).join('\n') + '\n\nSave anyway?')) {
+        return submitStaffForm(addAnother, Object.assign({}, extraFlags, {
+          confirm_warnings: true,
+          confirm_no_unit: true,
+        }));
+      }
+      return false;
+    }
+    if (addAnother) {
+      const keepUnit = document.getElementById('sf_unit_id').value;
+      await openStaffForm(null);
+      document.getElementById('sf_unit_id').value = keepUnit;
+    } else {
+      window.location.reload();
+    }
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.style.display = 'block';
+  }
+  return false;
+}
+
+function openTransferModal(sid, name) {
+  document.getElementById('tr_sid').value = sid;
+  document.getElementById('trTitle').textContent = 'Transfer ' + name;
+  document.getElementById('tr_date').value = TODAY_STR;
+  openModal('transferModal');
+}
+
+async function submitTransfer() {
+  const sid = document.getElementById('tr_sid').value;
+  const uid = document.getElementById('tr_unit_id').value;
+  const date = document.getElementById('tr_date').value;
+  if (!uid) { alert('Choose the new police station / post.'); return; }
+  try {
+    await apiFetch(`/api/staff/${sid}/transfer/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unit_id: uid, posting_date: date }),
+    });
+    window.location.reload();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function openHistoryModal(sid, name) {
+  document.getElementById('histTitle').textContent = 'History – ' + name;
+  try {
+    const res = await apiFetch(`/api/staff/${sid}/`);
+    const list = res.history || [];
+    document.getElementById('histBody').innerHTML = list.length
+      ? list.map(h => `<div style="padding:6px 0; border-bottom:1px solid #eef1f8;"><strong>${h.at}</strong> &nbsp; ${h.event}</div>`).join('')
+      : '<p class="text-muted">No history yet.</p>';
+    openModal('historyModal');
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function deleteStaff(sid, name) {
+  if (!confirm(`Permanently delete the record of ${name}?\n\nTo keep the record, set status to "Transferred out" or "Retired" instead.`)) return;
+  try {
+    await apiFetch(`/api/staff/${sid}/delete/`, { method: 'POST' });
+    window.location.reload();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+</script>

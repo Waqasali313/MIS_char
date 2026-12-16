@@ -1,0 +1,33 @@
+{% extends 'core/auth_base.html' %}
+{% block title %}Forgot password – administrator{% endblock %}
+{% block content %}
+<h2 style="margin-top:0; color:#13255c;">Set a new password with your recovery key</h2>
+<p style="color:#5d6676; font-size:12.5px;">
+  Only for administrators. Other users: ask an administrator to reset your password under User Accounts.
+</p>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <div class="form-group" style="margin-bottom:10px;">
+    <label>Administrator user name</label>
+    <input type="text" name="username" value="{{ username }}" required autofocus>
+  </div>
+  <div class="form-group" style="margin-bottom:10px;">
+    <label>Recovery key</label>
+    <input type="text" name="key" style="font-family:monospace; letter-spacing:1px;" placeholder="K7P2M-QX9RT-4HD8W-ZB3NC" required>
+    <small style="color:#5d6676;">Dashes and capitals are optional.</small>
+  </div>
+  <div class="form-group" style="margin-bottom:10px;">
+    <label>New password</label>
+    <input type="password" name="password" required>
+  </div>
+  <div class="form-group" style="margin-bottom:14px;">
+    <label>Repeat new password</label>
+    <input type="password" name="password2" required>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <a href="/login/" class="btn" style="flex:1;">Cancel</a>
+    <button type="submit" class="btn btn-primary" style="flex:2;">Set new password</button>
+  </div>
+</form>
+{% endblock %}

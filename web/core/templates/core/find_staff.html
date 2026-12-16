@@ -1,0 +1,120 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}Find Staff – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ L|get_item:"Find Staff" }}</h1>
+    <div class="page-sub">Searches name, father name, belt no., personal no., CNIC (with or without dashes), phone, duty, remarks, designation and station.</div>
+  </div>
+  <div style="display:flex; gap:8px;">
+    {% if perms.export_data and rows %}
+    <a href="/staff/export/csv/?q={{ q|urlencode }}&designation={{ sel_des|default:'' }}&status={{ sel_status|urlencode }}&unit={{ sel_unit|default:'' }}" class="btn">📤 Export results (CSV)</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" class="form-grid" style="align-items:end;">
+    <div class="form-group">
+      <label>Text (name, belt, CNIC, phone, duty…)</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="e.g. ali khan or 1730111111111">
+    </div>
+    <div class="form-group">
+      <label>{{ L.Designation }}</label>
+      <select name="designation">
+        <option value="">(any)</option>
+        {% for d in designations %}
+        <option value="{{ d.id }}" {% if sel_des == d.id %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>{{ L.Status }}</label>
+      <select name="status">
+        <option value="">(any)</option>
+        {% for s in statuses %}
+        <option value="{{ s }}" {% if sel_status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>{{ L|get_item:"Posted at" }}</label>
+      <select name="unit">
+        <option value="">(any)</option>
+        {% for u in all_units %}
+        <option value="{{ u.id }}" {% if sel_unit == u.id %}selected{% endif %}>{{ u.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="submit" class="btn btn-primary">{{ L.Find }}</button>
+      <a href="/find/" class="btn">{{ L.Clear }}</a>
+    </div>
+  </form>
+</div>
+
+{% if searched %}
+<div class="card">
+  <div class="card-header">
+    <strong>{{ rows|length }} result{% if rows|length != 1 %}s{% endif %}{% if rows|length == 2000 %} (first 2000 shown){% endif %}</strong>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" id="findTable">
+      <thead>
+        <tr>
+          <th>{{ L.Name }}</th>
+          <th>{{ L|get_item:"Father name" }}</th>
+          <th>{{ L.Designation }}</th>
+          <th class="num">{{ L|get_item:"Belt No." }}</th>
+          <th class="num">{{ L|get_item:"Personal No." }}</th>
+          {% if perms.export_data %}
+          <th>{{ L.CNIC }}</th>
+          <th>{{ L.Phone }}</th>
+          {% endif %}
+          <th>{{ L|get_item:"Posted at" }}</th>
+          <th class="num">{{ L.Since }}</th>
+          <th>{{ L.Status }}</th>
+          <th>{{ L.Duty }}</th>
+          <th data-nosort="1">{{ L.Actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="{% if r.status == 'Suspended' or r.status == 'Absent' %}row-vac{% endif %}">
+          <td><strong>{{ r.name }}</strong></td>
+          <td>{{ r.father_name }}</td>
+          <td>{{ r.designation }}</td>
+          <td class="num">{{ r.belt_no }}</td>
+          <td class="num">{{ r.personal_no }}</td>
+          {% if perms.export_data %}
+          <td>{{ r.cnic }}</td>
+          <td>{{ r.phone }}</td>
+          {% endif %}
+          <td>{{ r.unit }}</td>
+          <td class="num">{{ r.posting_date }}</td>
+          <td>{{ r.status }}</td>
+          <td>{{ r.duty }}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-sm" onclick="openStaffForm({{ r.id }})">{% if perms.edit_staff %}Edit{% else %}View{% endif %}</button>
+            {% if perms.edit_staff %}
+            <button type="button" class="btn btn-sm" onclick="openTransferModal({{ r.id }}, '{{ r.name|escapejs }}')">Transfer</button>
+            {% endif %}
+            <button type="button" class="btn btn-sm" onclick="openHistoryModal({{ r.id }}, '{{ r.name|escapejs }}')">History</button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="12" class="text-muted" style="text-align:center; padding:24px;">No matching staff records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pager" id="findTable-pager"></div>
+</div>
+{% endif %}
+
+{% include 'core/partials/staff_modals.html' %}
+{% endblock %}
+{% block extra_js %}
+<script>enhanceTable('findTable', 50);</script>
+{% endblock %}

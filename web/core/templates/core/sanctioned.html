@@ -1,0 +1,115 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}Sanctioned Strength – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="split-layout">
+  {% include 'core/partials/unit_tree.html' %}
+
+  <div>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">{{ scope_title }}</h1>
+        <div class="page-sub">{{ scope_sub }}</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        {% if perms.edit_sanctioned and editable %}
+        <button type="button" class="btn btn-primary" onclick="openModal('sanctionModal')">{{ L|get_item:"Edit sanctioned strength…" }}</button>
+        {% endif %}
+        {% if perms.edit_sanctioned %}
+        <a href="/sanctioned/template/" class="btn">📥 Excel template</a>
+        <a href="/sanctioned/import/" class="btn">📤 Import Excel…</a>
+        {% endif %}
+        {% if perms.reports %}
+        <a href="/reports/?kind=station{% if sel_unit %}&unit={{ sel_unit.id }}{% endif %}" class="btn">🖨 {{ L|get_item:"Print return (PDF)…" }}</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table class="data-table" id="sanctionedTable">
+          <thead>
+            <tr>
+              <th>{{ L.Designation }}</th>
+              <th class="num">{{ L.Sanctioned }}</th>
+              <th class="num">{{ L.Posted }}</th>
+              <th class="num">{{ L|get_item:"On duty" }}</th>
+              <th class="num">{{ L.Vacant }}</th>
+              <th class="num">{{ L.Excess }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+            <tr class="{% if r.vacant %}row-vac{% elif r.sanctioned %}row-ok{% endif %}">
+              <td><strong>{{ r.designation }}</strong> <span class="text-muted">[{{ r.short }}]</span></td>
+              <td class="num">{{ r.sanctioned }}</td>
+              <td class="num">{{ r.posted }}</td>
+              <td class="num">{{ r.on_duty }}</td>
+              <td class="num">{{ r.vacant|default:"–" }}</td>
+              <td class="num">{{ r.excess|default:"–" }}</td>
+            </tr>
+            {% endfor %}
+            <tr class="total-row">
+              <td>{{ L.TOTAL }}</td>
+              <td class="num">{{ totals.sanctioned }}</td>
+              <td class="num">{{ totals.posted }}</td>
+              <td class="num">{{ totals.on_duty }}</td>
+              <td class="num">{{ totals.vacant }}</td>
+              <td class="num">{{ totals.excess }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-muted" style="font-size:12.5px; margin-top:10px;">
+        {% if not editable %}
+          Totals combine several units – select one police station, post or office on the left to edit its sanctioned strength.
+        {% elif has_children %}
+          Showing this police station plus its posts; editing changes the police station itself only.
+        {% endif %}
+        Posted = staff whose status is not “Transferred out” or “Retired”. Vacant = sanctioned − posted.
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if perms.edit_sanctioned and editable %}
+<div class="modal-backdrop" id="sanctionModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Sanctioned strength – {{ sel_unit.name }}</h3>
+      <button type="button" class="btn btn-sm" onclick="closeModal('sanctionModal')">✕</button>
+    </div>
+    <form method="post" action="/sanctioned/save/">
+      {% csrf_token %}
+      <input type="hidden" name="unit_id" value="{{ sel_unit.id }}">
+      <input type="hidden" name="scope" value="{{ scope }}">
+      <input type="hidden" name="include_posts" value="{% if include_posts %}1{% else %}0{% endif %}">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Designation</th>
+              <th class="num">Sanctioned</th>
+              <th class="num">Posted now</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in edit_rows %}
+            <tr>
+              <td>{{ r.designation }}</td>
+              <td class="num"><input type="number" name="count_{{ r.designation_id }}" value="{{ r.sanctioned }}" min="0" max="999" style="width:90px;text-align:center;"></td>
+              <td class="num text-muted">{{ r.posted }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn" onclick="closeModal('sanctionModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

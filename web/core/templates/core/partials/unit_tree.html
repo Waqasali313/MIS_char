@@ -1,0 +1,59 @@
+{% load core_tags %}
+<div class="unit-sidebar-card">
+  <div style="font-weight:700; color:var(--navy-900); margin-bottom:6px;">{{ L|get_item:"Police stations & posts" }}</div>
+  <input type="text" id="unitTreeFilter" placeholder="{{ L|get_item:'type to filter stations / posts' }}" oninput="filterUnitTree(this.value)">
+  <div class="unit-tree-list" id="unitTreeList">
+    <a href="?scope=ALL&include_posts={% if include_posts %}1{% else %}0{% endif %}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+       class="unit-tree-sd {% if scope == 'ALL' %}unit-tree-active{% endif %}">
+      District Charsadda (all units)
+    </a>
+    {% for g in ordered_groups %}
+      <div class="unit-tree-group" data-group="{{ g.label|lower }}">
+        <a href="?scope={{ g.key|urlencode }}&include_posts={% if include_posts %}1{% else %}0{% endif %}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+           class="unit-tree-sd {% if scope == g.key %}unit-tree-active{% endif %}">
+          {{ g.label }}
+        </a>
+        {% for m in g.members %}
+          <a href="?scope={{ m.unit.id }}&include_posts={% if include_posts %}1{% else %}0{% endif %}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+             class="unit-tree-item unit-tree-ps {% if scope == m.unit.id|stringformat:'s' %}unit-tree-active{% endif %}"
+             data-name="{{ m.unit.name|lower }} {{ g.label|lower }}">
+            {{ m.unit.name }}
+          </a>
+          {% for c in m.children %}
+            <a href="?scope={{ c.id }}&include_posts={% if include_posts %}1{% else %}0{% endif %}{% if extra_qs %}&{{ extra_qs }}{% endif %}"
+               class="unit-tree-item unit-tree-child {% if scope == c.id|stringformat:'s' %}unit-tree-active{% endif %}"
+               data-name="{{ c.name|lower }} {{ m.unit.name|lower }} {{ g.label|lower }}">
+              {% if c.kind == 'Check post' %}◇{% else %}•{% endif %} {{ c.name }}
+            </a>
+          {% endfor %}
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  {% if show_include_posts|default:True %}
+  <label style="font-size:12.5px; display:flex; align-items:center; gap:6px; border-top:1px solid var(--border); padding-top:8px; cursor:pointer;">
+    <input type="checkbox" {% if include_posts %}checked{% endif %}
+           onchange="window.location.href='?scope={{ scope|urlencode }}&include_posts=' + (this.checked ? '1' : '0') + '{% if extra_qs %}&{{ extra_qs }}{% endif %}'">
+    <span>{{ L|get_item:"Include PP/CP under a police station" }}</span>
+  </label>
+  {% endif %}
+</div>
+<script>
+function filterUnitTree(q) {
+  q = (q || '').trim().toLowerCase();
+  document.querySelectorAll('#unitTreeList .unit-tree-group').forEach(g => {
+    let any = false;
+    g.querySelectorAll('.unit-tree-item').forEach(a => {
+      const ok = !q || (a.dataset.name || '').includes(q);
+      a.style.display = ok ? 'block' : 'none';
+      if (ok) any = true;
+    });
+    const sd = g.querySelector('.unit-tree-sd');
+    if (sd && q && (g.dataset.group || '').includes(q)) {
+      any = true;
+      g.querySelectorAll('.unit-tree-item').forEach(a => a.style.display = 'block');
+    }
+    g.style.display = any || !q ? 'block' : 'none';
+  });
+}
+</script>

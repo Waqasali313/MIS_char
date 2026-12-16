@@ -1,0 +1,727 @@
+{
+  "type": "FeatureCollection",
+  "name": "District Charsadda Police Stations and Posts",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7429702,
+          34.15227
+        ]
+      },
+      "properties": {
+        "name": "PS Charsadda (City)",
+        "feature_type": "Police Station",
+        "police_station": "PS Charsadda (City)",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.6947691,
+          34.2096993
+        ]
+      },
+      "properties": {
+        "name": "PS Tarnab",
+        "feature_type": "Police Station",
+        "police_station": "PS Tarnab",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7391796,
+          34.1421731
+        ]
+      },
+      "properties": {
+        "name": "PS Prang",
+        "feature_type": "Police Station",
+        "police_station": "PS Prang",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+	  
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.861725,
+          34.17555
+        ]
+      },
+      "properties": {
+        "name": "PS Sardheri",
+        "feature_type": "Police Station",
+        "police_station": "PS Sardheri",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.8706961,
+          34.233906
+        ]
+      },
+      "properties": {
+        "name": "PS Khanmai",
+        "feature_type": "Police Station",
+        "police_station": "PS Khanmai",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7998683,
+          34.1115914
+        ]
+      },
+      "properties": {
+        "name": "PS Nisatta",
+        "feature_type": "Police Station",
+        "police_station": "PS Nisatta",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.65364,
+          34.2987575
+        ]
+      },
+      "properties": {
+        "name": "PS Tangi",
+        "feature_type": "Police Station",
+        "police_station": "PS Tangi",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.723835,
+          34.2441317
+        ]
+      },
+      "properties": {
+        "name": "PS Umarzai",
+        "feature_type": "Police Station",
+        "police_station": "PS Umarzai",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7880603,
+          34.3483596
+        ]
+      },
+      "properties": {
+        "name": "PS Mandani",
+        "feature_type": "Police Station",
+        "police_station": "PS Mandani",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.574484,
+          34.2232051
+        ]
+      },
+      "properties": {
+        "name": "PS Shabqadar",
+        "feature_type": "Police Station",
+        "police_station": "PS Shabqadar",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.6344556,
+          34.2202319
+        ]
+      },
+      "properties": {
+        "name": "PS Battagram",
+        "feature_type": "Police Station",
+        "police_station": "PS Battagram",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.5293418,
+          34.1987158
+        ]
+      },
+      "properties": {
+        "name": "PS Sro Killi",
+        "feature_type": "Police Station",
+        "police_station": "PS Sro Killi",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.55175634,
+          34.24318622
+        ]
+      },
+      "properties": {
+        "name": "PS Khawajawas",
+        "feature_type": "Police Station",
+        "police_station": "PS Khawajawas",
+        "subdivision": null,
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7834031,
+          34.1805143
+        ]
+      },
+      "properties": {
+        "name": "PP Rajjar",
+        "feature_type": "Police Post",
+        "police_station": "PS Charsadda (City)",
+        "subdivision": "Charsadda (City)",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7723788,
+          34.1996885
+        ]
+      },
+      "properties": {
+        "name": "PP Utmanzai",
+        "feature_type": "Police Post",
+        "police_station": "PS Charsadda (City)",
+        "subdivision": "Charsadda (City)",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.6886734,
+          34.1312066
+        ]
+      },
+      "properties": {
+        "name": "CP Sardaryab",
+        "feature_type": "Check Post",
+        "police_station": "PS Charsadda (City)",
+        "subdivision": "Charsadda (City)",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.78489,
+          34.12354
+        ]
+      },
+      "properties": {
+        "name": "CP Interchange Motorway",
+        "feature_type": "Check Post",
+        "police_station": "PS Prang",
+        "subdivision": "Charsadda (City)",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.8724483,
+          34.13143
+        ]
+      },
+      "properties": {
+        "name": "PP Aziz Abad",
+        "feature_type": "Police Post",
+        "police_station": "PS Sardheri",
+        "subdivision": "Sardheri",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7986226,
+          34.2580505
+        ]
+      },
+      "properties": {
+        "name": "PP Sarki",
+        "feature_type": "Police Post",
+        "police_station": "PS Khanmai",
+        "subdivision": "Sardheri",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.8091958,
+          34.2819462
+        ]
+      },
+      "properties": {
+        "name": "PP Shakh No.06",
+        "feature_type": "Police Post",
+        "police_station": "PS Khanmai",
+        "subdivision": "Sardheri",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.8233499,
+          34.090555
+        ]
+      },
+      "properties": {
+        "name": "PP Turlandi",
+        "feature_type": "Police Post",
+        "police_station": "PS Nisatta",
+        "subdivision": "Sardheri",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.8407568,
+          34.093120083
+        ]
+      },
+      "properties": {
+        "name": "PP Kalyas",
+        "feature_type": "Police Post",
+        "police_station": "PS Nisatta",
+        "subdivision": "Sardheri",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.8390283,
+          34.0447217
+        ]
+      },
+      "properties": {
+        "name": "CP Dheri Zardad",
+        "feature_type": "Check Post",
+        "police_station": "PS Nisatta",
+        "subdivision": "Sardheri",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.5317781,
+          34.3493075
+        ]
+      },
+      "properties": {
+        "name": "CP Munda Head",
+        "feature_type": "Check Post",
+        "police_station": "PS Tangi",
+        "subdivision": "Tangi",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.6981364,
+          34.322307
+        ]
+      },
+      "properties": {
+        "name": "PP Jendi",
+        "feature_type": "Police Post",
+        "police_station": "PS Tangi",
+        "subdivision": "Tangi",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.666779,
+          34.3631942
+        ]
+      },
+      "properties": {
+        "name": "PP Gandheri",
+        "feature_type": "Police Post",
+        "police_station": "PS Tangi",
+        "subdivision": "Tangi",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7390785,
+          34.289492
+        ]
+      },
+      "properties": {
+        "name": "PP Ziam",
+        "feature_type": "Police Post",
+        "police_station": "PS Umarzai",
+        "subdivision": "Tangi",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.6966067,
+          34.2747817
+        ]
+      },
+      "properties": {
+        "name": "PP Sherpao",
+        "feature_type": "Police Post",
+        "police_station": "PS Umarzai",
+        "subdivision": "Tangi",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7808813,
+          34.315478561
+        ]
+      },
+      "properties": {
+        "name": "PP Dhakki",
+        "feature_type": "Police Post",
+        "police_station": "PS Mandani",
+        "subdivision": "Tangi",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7476167,
+          34.3807017
+        ]
+      },
+      "properties": {
+        "name": "PP Cheel",
+        "feature_type": "Police Post",
+        "police_station": "PS Mandani",
+        "subdivision": "Tangi",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.7343933,
+          34.3829133
+        ]
+      },
+      "properties": {
+        "name": "PP Shakoor",
+        "feature_type": "Police Post",
+        "police_station": "PS Mandani",
+        "subdivision": "Tangi",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.799825,
+          34.3650433
+        ]
+      },
+      "properties": {
+        "name": "CP Jamal Abad",
+        "feature_type": "Check Post",
+        "police_station": "PS Mandani",
+        "subdivision": "Tangi",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.5490031,
+          34.2142384
+        ]
+      },
+      "properties": {
+        "name": "CP Aranda",
+        "feature_type": "Check Post",
+        "police_station": "PS Shabqadar",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.5947822,
+          34.169969
+        ]
+      },
+      "properties": {
+        "name": "CP Hajizai",
+        "feature_type": "Check Post",
+        "police_station": "PS Shabqadar",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.5664993,
+          34.2196361
+        ]
+      },
+      "properties": {
+        "name": "PP Bazar",
+        "feature_type": "Police Post",
+        "police_station": "PS Shabqadar",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.5760623,
+          34.2989765
+        ]
+      },
+      "properties": {
+        "name": "PP Sadar Garhi",
+        "feature_type": "Police Post",
+        "police_station": "PS Shabqadar",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.5611874,
+          34.2524525
+        ]
+      },
+      "properties": {
+        "name": "PP Khair Abad",
+        "feature_type": "Police Post",
+        "police_station": "PS Shabqadar",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.6437883,
+          34.2411141
+        ]
+      },
+      "properties": {
+        "name": "CP Dildar Ghari",
+        "feature_type": "Check Post",
+        "police_station": "PS Battagram",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.6057453,
+          34.2707664
+        ]
+      },
+      "properties": {
+        "name": "PP Hassanzai",
+        "feature_type": "Police Post",
+        "police_station": "PS Battagram",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.5035844,
+          34.2353085
+        ]
+      },
+      "properties": {
+        "name": "CP Yakka Ghund",
+        "feature_type": "Check Post",
+        "police_station": "PS Sro Killi",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.514807,
+          34.2155642
+        ]
+      },
+      "properties": {
+        "name": "PP Under Construction",
+        "feature_type": "Police Post",
+        "police_station": "PS Sro Killi",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          71.541651,
+          34.262822
+        ]
+      },
+      "properties": {
+        "name": "PP Daryab Koroona",
+        "feature_type": "Police Post",
+        "police_station": "PS Khawajawas",
+        "subdivision": "Shabqadar",
+        "coordinate_order": "longitude, latitude"
+      }
+    }
+  ]
+}

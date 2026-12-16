@@ -1,0 +1,205 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}Settings &amp; Backups – Charsadda Police Staff Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ L.Settings }} &amp; Administration</h1>
+    <div class="page-sub">Manage designations, road speeds &amp; route preference, satellite imagery source, idle lock, and database backups / restore.</div>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap:16px;">
+  <!-- 1. Road Speeds & Route Choice -->
+  <div class="card">
+    <div class="card-header"><strong>🚗 Road Speeds &amp; Route Choice</strong></div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="section" value="speeds">
+      <div class="table-wrap" style="margin-bottom:10px;">
+        <table class="data-table">
+          <thead><tr><th>Road class</th><th class="num">Speed (km/h)</th><th class="num">Default</th></tr></thead>
+          <tbody>
+            {% for r in speed_rows %}
+            <tr>
+              <td>{{ r.label }}</td>
+              <td class="num"><input type="number" step="1" min="3" max="140" name="speed_{{ r.key }}" value="{{ r.value }}" style="width:76px;text-align:center;"></td>
+              <td class="num text-muted">{{ r.default }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-bottom:12px;">
+        <strong>Route the car along the:</strong><br>
+        <label style="margin-right:16px;"><input type="radio" name="route_metric" value="km" {% if route_metric == 'km' %}checked{% endif %}> Shortest road distance</label>
+        <label><input type="radio" name="route_metric" value="min" {% if route_metric == 'min' %}checked{% endif %}> Fastest route (by speeds above)</label>
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px;">
+        <button type="submit" name="restore_defaults" value="1" class="btn">Restore defaults</button>
+        <button type="submit" class="btn btn-primary">Save speeds</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 2. Designations / Ranks -->
+  <div class="card">
+    <div class="card-header"><strong>🎖 Designations / Ranks</strong></div>
+    <form method="post" style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
+      {% csrf_token %}
+      <input type="hidden" name="section" value="designations">
+      <input type="hidden" name="des_action" value="add">
+      <input type="text" name="name" placeholder="Full designation (e.g. Lady Head Constable)" required style="flex:2;">
+      <input type="text" name="short" placeholder="Short (LHC)" style="width:90px;">
+      <button type="submit" class="btn btn-primary">+ Add</button>
+    </form>
+    <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+      <table class="data-table">
+        <thead><tr><th>Rank</th><th>Short</th><th>Urdu name</th><th>Order / Delete</th></tr></thead>
+        <tbody>
+          {% for d in designations %}
+          <tr>
+            <td>{{ d.name }}</td>
+            <td><strong>{{ d.short }}</strong></td>
+            <td>
+              <form method="post" style="display:flex; gap:4px;">
+                {% csrf_token %}
+                <input type="hidden" name="section" value="designations">
+                <input type="hidden" name="des_action" value="urdu">
+                <input type="hidden" name="id" value="{{ d.id }}">
+                <input type="text" name="name_ur" value="{{ d.name_ur }}" dir="rtl" style="width:130px;">
+                <button type="submit" class="btn btn-sm">Save</button>
+              </form>
+            </td>
+            <td style="white-space:nowrap;">
+              <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="section" value="designations">
+                <input type="hidden" name="des_action" value="up">
+                <input type="hidden" name="id" value="{{ d.id }}">
+                <button type="submit" class="btn btn-sm" title="Move up">↑</button>
+              </form>
+              <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="section" value="designations">
+                <input type="hidden" name="des_action" value="down">
+                <input type="hidden" name="id" value="{{ d.id }}">
+                <button type="submit" class="btn btn-sm" title="Move down">↓</button>
+              </form>
+              <form method="post" style="display:inline;" onsubmit="return confirm('Delete designation {{ d.name|escapejs }}?')">
+                {% csrf_token %}
+                <input type="hidden" name="section" value="designations">
+                <input type="hidden" name="des_action" value="delete">
+                <input type="hidden" name="id" value="{{ d.id }}">
+                <button type="submit" class="btn btn-sm btn-danger">✕</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. Satellite Imagery Source -->
+  <div class="card">
+    <div class="card-header"><strong>🛰 Satellite Imagery Source</strong></div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="section" value="satellite">
+      <div style="margin-bottom:10px;">
+        <label style="display:block; margin-bottom:6px;">
+          <input type="radio" name="sat_kind" value="esri" {% if not sat_is_custom %}checked{% endif %}>
+          <strong>Esri World Imagery</strong> (default; attribution: Esri, Vantor, Earthstar Geographics and the GIS User Community)
+        </label>
+        <label style="display:block;">
+          <input type="radio" name="sat_kind" value="custom" {% if sat_is_custom %}checked{% endif %}>
+          <strong>Custom XYZ tile server URL</strong>
+        </label>
+      </div>
+      <div class="form-group" style="margin-bottom:8px;">
+        <label>Tile URL template (must contain {z}, {x}, {y})</label>
+        <input type="text" name="sat_url" value="{{ sat_raw.url|default:'' }}" placeholder="https://gis.example.pk/tiles/{z}/{x}/{y}.jpg">
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label>Max zoom level (10–21)</label>
+          <input type="number" name="sat_max_zoom" min="10" max="21" value="{{ sat_raw.max_zoom|default:18 }}">
+        </div>
+        <div class="form-group">
+          <label>Attribution credit shown on map</label>
+          <input type="text" name="sat_attribution" value="{{ sat_raw.attribution|default:'' }}">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save imagery source</button>
+    </form>
+  </div>
+
+  <!-- 4. Backups, Session Idle Lock & Restore -->
+  <div class="card">
+    <div class="card-header">
+      <strong>💾 Backups, Idle Lock &amp; Database Restore</strong>
+      <span class="text-muted" style="font-size:12px;">Last backup: {{ last_backup }}</span>
+    </div>
+    <form method="post" style="margin-bottom:14px;">
+      {% csrf_token %}
+      <input type="hidden" name="section" value="backup_cfg">
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="form-group">
+          <label>Automatic backup copies to keep (min 3)</label>
+          <input type="number" name="backup_keep" min="3" value="{{ backup_keep }}">
+        </div>
+        <div class="form-group">
+          <label>Lock session after idle minutes (0 = never)</label>
+          <input type="number" name="lock_minutes" min="0" value="{{ lock_minutes }}">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save settings</button>
+    </form>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; border-top:1px solid var(--border); padding-top:12px;">
+      <form method="post" action="/backups/now/">
+        {% csrf_token %}
+        <button type="submit" class="btn">📦 Back up now (to DB)</button>
+      </form>
+      <a href="/backups/download/" class="btn">⬇ Download full backup (.json.gz)</a>
+    </div>
+
+    <div style="border-top:1px solid var(--border); padding-top:12px; margin-bottom:12px;">
+      <strong>Restore from uploaded backup file (.json.gz, .json, or desktop SQLite .db)</strong>
+      <p class="text-muted" style="font-size:12px; margin:4px 0 8px;">A safety backup of current data is saved automatically before restoring.</p>
+      <form method="post" action="/backups/restore/" enctype="multipart/form-data" style="display:flex; gap:8px; flex-wrap:wrap;"
+            onsubmit="return confirm('Replace ALL current data with this backup? A safety copy is made first.')">
+        {% csrf_token %}
+        <input type="file" name="file" accept=".gz,.json,.db" required>
+        <button type="submit" class="btn btn-danger">Restore uploaded file</button>
+      </form>
+    </div>
+
+    <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
+      <table class="data-table">
+        <thead><tr><th>Stored Snapshot</th><th>Reason</th><th>Created</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for b in backups %}
+          <tr>
+            <td>{{ b.filename }}</td>
+            <td>{{ b.reason }}</td>
+            <td>{{ b.created_at }}</td>
+            <td style="white-space:nowrap;">
+              <a href="/backups/download/?id={{ b.id }}" class="btn btn-sm">Download</a>
+              <form method="post" action="/backups/restore/" style="display:inline;" onsubmit="return confirm('Restore snapshot {{ b.filename|escapejs }}?')">
+                {% csrf_token %}
+                <input type="hidden" name="backup_id" value="{{ b.id }}">
+                <button type="submit" class="btn btn-sm btn-danger">Restore</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-muted" style="text-align:center;">No stored snapshots yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
