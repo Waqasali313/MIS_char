@@ -1,0 +1,17 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+db.sqlite3
+*.sqlite3
+*.db
+*.db-journal
+staticfiles/
+.env
+.env.*
+!.env.example
+.vercel/
+*.log
+.pytest_cache/
